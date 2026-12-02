@@ -1,0 +1,80 @@
+================================================================================
+STRUCTURE STUDIO - MILESTONE-2 VIDEO SCRIPT (MEMBER 4)
+================================================================================
+Speaker:       K. Rushi Chandra (Dept. of CSE, KMCE)
+Email:         karnamrushichandra@gmail.com
+Topic:         Gene3D Stratified Benchmarking, Bootstrap CIs & 20-AA Audit
+Target Time:   ~7:00 (strictly within 6-8 minutes max)
+
+--------------------------------------------------------------------------------
+PRE-RECORDING SETUP
+--------------------------------------------------------------------------------
+Terminal 1 (keep running):
+  .\venv311\Scripts\python.exe -m uvicorn src.serve.app:app --host 127.0.0.1 --port 8013
+
+Terminal 2 (ready to run during demo):
+  .\venv311\Scripts\python.exe -m src.eval.verify_demo_evidence
+
+Browser & VS Code ready:
+  - http://127.0.0.1:8013/workspace/evidence.html
+  - src/eval/ieee_parquet_breakdown.py, src/eval/eval_paper_reference.py, src/eval/plot_ieee_figures.py
+  - data/validation/ieee-cohort-breakdown.json
+  - paper/figures/fig2_cath_length_recovery.png, fig3_aa_distribution.png
+  - paper/structure_studio_ieee.pdf (Page 4 Fig. 1; Page 6 Table II, Figs. 2 & 3)
+
+--------------------------------------------------------------------------------
+[0:00 - 0:45] INTRODUCTION & PROBLEM FRAMING
+--------------------------------------------------------------------------------
+[SCREEN ACTION]
+Open http://127.0.0.1:8013/workspace/evidence.html and paper/figures/fig2_cath_length_recovery.png.
+
+[SPEAK]
+Hello, I am K. Rushi Chandra from the Department of CSE at Keshav Memorial College of Engineering. In this Milestone-2 presentation for Structure Studio, I will present our stratified evaluation pipeline, showing how we independently verified the published ProteinSolver model across held-out Gene3D shards and uncovered structural accuracy patterns hidden by aggregate averages.
+
+In Strokach et al.'s 2020 paper, Figure 2B reports a single aggregate validation sequence recovery of 27.29%. While valuable, aggregate recovery alone leaves critical questions unanswered for users and researchers: what is the uncertainty when accounting for related protein superfamilies? How does accuracy hold up on the separate unseen test shard? Does performance degrade on specific CATH structural classes or chain lengths, and does the model utilize all 20 canonical amino acids?
+
+--------------------------------------------------------------------------------
+[0:45 - 3:15] SECTION 1: LIVE IMPLEMENTATION DEMO
+--------------------------------------------------------------------------------
+[SCREEN ACTION]
+1. On http://127.0.0.1:8013/workspace/evidence.html, show the "Sequence recovery" card (27.29% across 1,283 validation proteins) and the source links at the bottom.
+2. In Terminal 2, run .\venv311\Scripts\python.exe -m src.eval.verify_demo_evidence and highlight "Recovery: 27.29% mean across 1,283 proteins. Pooled: 49,113/178,957."
+3. Open data/validation/ieee-cohort-breakdown.json in VS Code and show validation_sha256, test_sha256, weights_sha256, by_cath_class, by_length_bin, and validation_histograms / test_histograms.
+4. Show src/eval/ieee_parquet_breakdown.py (family_bootstrap_ci, stratified_summary, evaluate_shard) and src/eval/eval_paper_reference.py (reference_graph, PAPER_AA).
+
+[SPEAK]
+Let us inspect the live evidence integration and verification pipeline. On the Evidence page of our local web application, users see the verified 27.29% fully masked single-pass recovery benchmark across 1,283 validation proteins alongside explicit attribution to Strokach et al.
+
+In the terminal, running python -m src.eval.verify_demo_evidence programmatically checks that the percentages and cohort counts shown in index.html and evidence.html match our saved audit file data/validation/ieee-cohort-breakdown.json and verifies the SHA-256 fingerprint of docs/ProteinSolver-source.txt (b0c64a95...) and workspace.pt (1e8272f0...).
+
+Opening src/eval/ieee_parquet_breakdown.py and data/validation/ieee-cohort-breakdown.json in VS Code, you can see the exact evaluation pipeline built on PyArrow, PyTorch, and NumPy. First, evaluate_shard() streams both official shards (validation.snappy.parquet and test.snappy.parquet), excludes rows with gaps or nonstandard residues (48 in validation, 41 in test), constructs exact heavy-atom contact graphs via reference_graph(), and computes both per-protein mean and pooled recovery alongside the Always-L majority-class baseline. Second, family_bootstrap_ci() runs a 10,000-replicate cluster bootstrap over Gene3D superfamilies (seed 42) to derive non-parametric 95% confidence intervals that respect intra-family sequence correlation.
+
+--------------------------------------------------------------------------------
+[3:15 - 4:50] SECTION 2: MAPPING WITH FINAL ARCHITECTURE
+--------------------------------------------------------------------------------
+[SCREEN ACTION]
+Display Fig. 1 in paper/structure_studio_ieee.pdf and map the bottom-right modules (Parquet & QA Suite, Stratified Auditor, Evidence Store).
+
+[SPEAK]
+Let us map these modules onto the bottom Offline Benchmarking, Structural Validation, and QA Plane of Figure 1.
+
+Notice the dotted arrow coming down from the Contact Graph Engine in the serving plane labeled "Canonical Heavy-Atom Reference". That guarantees both live uploads and offline Parquet evaluations share the exact same reference_graph() distance scaling [(d - 6)/12, (j - i)/68.1319] and edge coalescing rules in src/eval/eval_paper_reference.py.
+
+Inside the Parquet & QA Suite, eval_paper_reference.py and ieee_parquet_breakdown.py load the verified Net weights and evaluate both the 1,283 validation and 1,420 test domains. Results flow left into the Stratified Auditor, which partitions domains into the four CATH structural classes (Mainly Alpha, Mainly Beta, Alpha/Beta, Few Secondary Structures) and four length bins (<80, 80-149, 150-249, >=250), computing 10,000-replicate family-bootstrap intervals. Finally, plot_ieee_figures.py transforms ieee-cohort-breakdown.json into our 300-DPI Matplotlib figures, while the Evidence Store feeds verified summary metrics up to index.html and evidence.html.
+
+--------------------------------------------------------------------------------
+[4:50 - 7:05] SECTION 3: CONTRIBUTIONS & IMPROVEMENTS OVER THE BASE PAPER
+--------------------------------------------------------------------------------
+[SCREEN ACTION]
+Show Table II, paper/figures/fig2_cath_length_recovery.png, and paper/figures/fig3_aa_distribution.png in paper/structure_studio_ieee.pdf.
+
+[SPEAK]
+Compared with the base paper's single unstratified Figure 2B number, our stratified audit provides four key contributions and empirical insights.
+
+First, we independently reproduce the published 27.29% validation mean (27.2869%, 49,113/178,957 pooled residues, 95% family CI [25.79%, 28.78%]) and establish a rigorous held-out test baseline on all 1,420 test domains (150 families, 199,634 residues) at 26.57% (26.5723% mean, CI [24.96%, 28.17%]), vastly outperforming the trivial Always-L baseline (9.18% val / 9.06% test).
+
+Second, Figure 2(a) and Table II reveal architectural sensitivity masked by the overall average: ProteinSolver achieves its strongest accuracy on well-packed Alpha/Beta folds (27.84% val / 28.37% test) and Mainly Alpha folds (26.93% / 27.51%), moderates on Mainly Beta (26.64% / 23.66%), and drops sharply to 18.30% (CI [12.86%, 23.24%]) on Class 4 domains with few secondary structures (78 test domains across 8 families), where dense hydrophobic cores are absent. Figure 2(b) similarly shows peak accuracy at 150-249 residues (28.48% val / 30.36% test) and lower recovery on short <80-residue peptides (24.71% / 22.49%).
+
+Third, Figure 3 audits top-1 prediction diversity across all 378,591 validation and test positions: all 20 of 20 canonical amino acids remain active on both shards, tracking native frequencies closely (L 19.7%, A 10.3%-11.0%, E 9.3%-10.0%, G 9.6%-10.1%, preserving rare M and W).
+
+One practical challenge during auditing was managing incompatible environments and checksum drift: the serving stack uses torch 2.14.1+cpu without pyarrow or torch_geometric, whereas Parquet audits require pyarrow and torch_geometric. We isolated offline verification in a clean environment while enforcing SHA-256 checksums across shards, model code, and weights so every reported metric is 100% reproducible. Thank you.

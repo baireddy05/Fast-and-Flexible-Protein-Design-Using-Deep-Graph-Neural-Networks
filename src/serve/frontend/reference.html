@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fb">
+  <title>Reference lab · Structure Studio</title>
+  <script type="module" src="/workspace/navigation.js?v=3"></script>
+  <link rel="stylesheet" href="/workspace/styles.css">
+  <script type="module" src="/workspace/app.js?v=3"></script>
+</head>
+<body data-page="reference">
+  <header id="workspace-header"></header>
+
+  <main class="shell" id="main">
+    <div class="page-head"><div class="eyebrow">Reference structures</div><h1>Reference lab</h1>
+    <div class="section-heading"><p class="intro">Design, score and compare sequences for three curated structures.</p>
+    <div class="header-actions"><button class="guide-button" id="open-guide" type="button">Quick guide</button><span class="model-status" id="model-status" role="status">Checking model</span></div></div></div>
+    <div class="task-bar" role="group" aria-label="Analysis task">
+      <button type="button" data-task="design" aria-pressed="true">Design a sequence</button>
+      <button type="button" data-task="score" aria-pressed="false">Score a sequence</button>
+      <button type="button" data-task="change" aria-pressed="false">Check a substitution</button>
+    </div>
+
+    <div class="workspace-grid">
+      <section class="structure" aria-labelledby="protein-name">
+        <div class="structure-heading">
+          <div><span class="figure-label">Reference structure</span><h2 id="protein-name">Ubiquitin</h2></div>
+          <span class="pdb-tag" id="pdb-tag">PDB 1UBQ</span>
+        </div>
+        <div class="molecule"><img id="structure-image" src="/workspace/assets/1ubq-front.webp" alt="Ubiquitin ribbon diagram, front view"></div>
+        <div class="structure-footer">
+          <div class="legend" aria-label="Ribbon colors"><span class="helix">Helix</span><span class="sheet">Sheet</span><span class="loop">Loop</span></div>
+          <div class="view-switch" role="group" aria-label="Structure view">
+            <button type="button" data-view="front" aria-pressed="true">Front</button>
+            <button type="button" data-view="side" aria-pressed="false">Side</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card settings" aria-labelledby="settings-heading">
+        <h2 id="settings-heading">Design settings</h2>
+        <form id="analysis-form">
+          <fieldset id="controls">
+            <label for="protein">Reference protein</label>
+            <select id="protein">
+              <option value="1ubq">Ubiquitin · 1UBQ</option>
+              <option value="1crn">Crambin · 1CRN</option>
+              <option value="1vii">Villin headpiece · 1VII</option>
+            </select>
+            <fieldset id="design-fields" class="fields">
+              <label for="redesign-positions">Positions to redesign</label>
+              <input id="redesign-positions" type="text" placeholder="All positions" aria-describedby="redesign-hint">
+              <p class="hint" id="redesign-hint">Count from 1 in the reference sequence. Enter positions such as 1, 5-8 or leave blank for the whole chain.</p>
+              <label for="candidate-count">Ranked candidates</label>
+              <input id="candidate-count" type="number" min="1" max="5" value="1" required>
+            </fieldset>
+            <fieldset id="score-fields" class="fields" hidden disabled>
+              <label for="sequence-input">Sequence to score</label>
+              <textarea id="sequence-input" rows="3" spellcheck="false" autocapitalize="characters" placeholder="Paste a one-letter amino acid sequence"></textarea>
+              <button class="text-button" id="use-reference" type="button">Use the reference sequence</button>
+            </fieldset>
+            <fieldset id="change-fields" class="fields" hidden disabled>
+              <div class="input-pair">
+                <div><label for="position">Position</label><input id="position" type="number" min="1" value="1" required></div>
+                <div><label for="replacement">Replace with</label><select id="replacement"></select></div>
+              </div>
+              <p class="hint" id="position-hint"></p>
+            </fieldset>
+            <button type="submit" id="run" class="primary">Generate sequence</button>
+          </fieldset>
+        </form>
+        <p id="feedback" role="status" hidden></p>
+      </section>
+    </div>
+
+    <section class="card results" aria-labelledby="result-title" id="results" hidden>
+      <h2 id="result-title" tabindex="-1"></h2><p class="muted" id="result-note"></p><div id="result-content"></div>
+    </section>
+    <section class="card reference" aria-labelledby="reference-title">
+      <div class="section-heading">
+        <div><h2 id="reference-title">Reference sequence</h2><p class="muted" id="reference-meta"></p></div>
+        <button class="secondary" id="copy-reference" type="button">Copy sequence</button>
+      </div>
+      <div class="sequence" id="reference-sequence"></div>
+      <details id="fold-check">
+        <summary>Ubiquitin structure comparison</summary>
+        <p>In this saved experiment, ProteinSolver redesigned positions 1, 5–8 and 76. DMPfold2 predicted a structure from each sequence alone. The native sequence provides a control for the folding method.</p>
+        <p>A smaller Cα RMSD means a closer match to the experimental backbone after alignment. Folding confidence is DMPfold2’s own score on a scale of 0 to 1.</p>
+        <div id="fold-scores" aria-live="polite"></div>
+      </details>
+    </section>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="section-heading"><h2 id="guide-title">Quick guide</h2><button class="secondary" id="close-guide" type="button">Close</button></div>
+    <p>Proteins are chains of amino acids. Each letter in a sequence stands for one amino acid. The ribbon shows how a reference chain folds in space.</p>
+    <dl>
+      <dt>Design a sequence</dt><dd>Choose a reference shape. The model proposes amino acids that it expects to fit that shape.</dd>
+      <dt>Score a sequence</dt><dd>Compare a sequence of the same length with the reference. A higher model score means the model finds the sequence more compatible with the shape.</dd>
+      <dt>Check a substitution</dt><dd>Change one letter and see how the model’s preference changes at that position. Positions start at 1 in the displayed sequence.</dd>
+      <dt>Reference identity</dt><dd>The percentage of positions where the two sequences have the same letter. Experimental measurements are needed to establish folding or stability.</dd>
+    </dl>
+  </dialog>
+  <noscript><p class="shell">Enable JavaScript to select a protein and run the model.</p></noscript>
+</body>
+</html>

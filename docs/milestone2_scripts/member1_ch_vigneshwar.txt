@@ -1,0 +1,87 @@
+================================================================================
+STRUCTURE STUDIO - MILESTONE-2 VIDEO SCRIPT (MEMBER 1)
+================================================================================
+Speaker:       CH. Vigneshwar (Dept. of CSE (AI&ML), KMCE)
+Email:         vigni143.ch@gmail.com
+Topic:         End-to-End System, FastAPI Gateway & Design Studio
+Target Time:   ~7:00 (strictly within 6-8 minutes max)
+
+--------------------------------------------------------------------------------
+PRE-RECORDING SETUP
+--------------------------------------------------------------------------------
+Terminal 1 (keep running):
+  .\venv311\Scripts\python.exe -m uvicorn src.serve.app:app --host 127.0.0.1 --port 8013
+
+Terminal 2 (quick sanity check before recording):
+  .\venv311\Scripts\python.exe -m src.eval.verify_serve
+  .\venv311\Scripts\python.exe -m src.eval.verify_structure_upload
+  .\venv311\Scripts\python.exe -m src.eval.verify_demo_evidence
+
+Browser tabs ready:
+  - http://127.0.0.1:8013/
+  - http://127.0.0.1:8013/workspace/reference.html
+  - http://127.0.0.1:8013/docs
+VS Code ready:
+  - paper/structure_studio_ieee.pdf (Page 4, Fig. 1; Tables I & III)
+  - paper/figures/fig4_latency_and_mutation_speedup.png
+  - src/serve/app.py, src/serve/pretrained.py
+
+--------------------------------------------------------------------------------
+[0:00 - 0:45] INTRODUCTION & PROBLEM FRAMING
+--------------------------------------------------------------------------------
+[SCREEN ACTION]
+Show title slide or open http://127.0.0.1:8013/ alongside paper/structure_studio_ieee.pdf (Page 1).
+
+[SPEAK]
+Hello, I am CH. Vigneshwar from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. Today I am presenting our Milestone-2 demonstration of Structure Studio, a reproducible CPU-first workbench and empirical audit framework built around the ProteinSolver inverse protein-design graph neural network.
+
+Inverse protein design addresses a core problem in drug discovery and protein engineering: given a fixed 3D backbone shape, which amino acid sequence is compatible with that fold? While Strokach and colleagues introduced ProteinSolver in Cell Systems 2020 across 72.46 million sequences and more than 80,000 PDB structures, their interactive deployment required Voila containers, Kubernetes, NVIDIA Tesla T4 GPUs, and runtime torch_geometric. Our goal in Structure Studio was to transform that prototype into a self-contained, fast, auditable local web application running entirely on standard CPUs.
+
+--------------------------------------------------------------------------------
+[0:45 - 3:20] SECTION 1: LIVE IMPLEMENTATION DEMO
+--------------------------------------------------------------------------------
+[SCREEN ACTION]
+1. Switch to Terminal 1 showing uvicorn src.serve.app:app --host 127.0.0.1 --port 8013 running cleanly.
+2. Open http://127.0.0.1:8013/ (Design studio). Click "Load ubiquitin demo", rotate the 3D ribbon, open "Observed sequence and residue numbers".
+3. Leave "Residue positions" empty, keep Candidates = 1, click "Generate candidates". Point to 20 of 76 matches and 1,419 contacts.
+4. Drag-and-drop data/raw/4z8j.pdb to show inspection-only safety gating.
+5. Switch to Reference lab (http://127.0.0.1:8013/workspace/reference.html), select 1UBQ, enter 1,5-8,76, set Ranked candidates = 5, click "Generate sequence", then open http://127.0.0.1:8013/docs to show live OpenAPI endpoints.
+
+[SPEAK]
+Let us start with the live implementation. In the terminal, our backend runs on Python 3.11 using FastAPI and Uvicorn bound to 127.0.0.1:8013 with 2 CPU threads. Opening the Design studio in the browser, I click Load ubiquitin demo, sending our bundled 1ubi.pdb coordinate file to POST /structure/inspect.
+
+Biotite parses Model 1 on the server, identifies Chain A with 76 residues, and our frontend draws an interactive 3D ribbon via bundled 3Dmol.js -- purple for helices, teal for sheets, and pink for loops. Expanding Observed sequence and residue numbers displays the exact 1-to-res_id mapping so missing residues or insertion codes never cause indexing errors.
+
+Leaving positions blank and clicking Generate candidates posts to POST /structure/design, computes heavy-atom contacts directly from the uploaded coordinates, and runs one forward pass through our compiled TorchScript bundle workspace.pt. Within milliseconds, Rank 1 recovers 20 of 76 native residues using 1,419 residue contact pairs measured from this uploaded file.
+
+Uploading an arbitrary structure like 4z8j.pdb still parses every chain and renders the 3D ribbon for inspection, but generation is intentionally gated as "Inspection only" so users never receive uncalibrated out-of-distribution predictions outside verified reference folds (1UBQ/1UBI, 1CRN, 1VII).
+
+In Reference lab, selecting 1UBQ, entering positions 1, 5-8, 76, and requesting 5 candidates preserves all 70 fixed sites while redesigning only those 6 positions -- Rank 1 matches 2 of 6 at 46.49% mean confidence. Finally, opening /docs exposes our typed Swagger API endpoints -- /health, /structure/inspect, /structure/design, /generate, /score, and /mutate -- built with Pydantic, NumPy, SciPy, and PyTorch.
+
+--------------------------------------------------------------------------------
+[3:20 - 5:00] SECTION 2: MAPPING WITH FINAL ARCHITECTURE
+--------------------------------------------------------------------------------
+[SCREEN ACTION]
+Show Fig. 1 in paper/structure_studio_ieee.pdf (Page 4) side-by-side with src/serve/app.py and src/serve/pretrained.py in VS Code.
+
+[SPEAK]
+Mapping each implemented module to Figure 1 of our final architecture, our design separates two clean planes: the Production CPU Serving Plane on top, and the Offline Benchmarking, Structural Validation, and QA Plane below.
+
+On the top left, the Browser Frontend (index.html, reference.html, evidence.html, structure.js, app.js) sends HTTP requests to the FastAPI Gateway in src/serve/app.py. The gateway enforces the 10 MiB payload limit via coordinate_text() and offloads CPU-bound parsing and inference onto a worker pool using Starlette's run_in_threadpool so the server event loop never stalls.
+
+Next, the Structure Inspector (src/serve/structure_files.py) strips hydrogens, retains primary alternate conformations, and performs Kabsch rigid alignment. Qualifying structures enter the Contact Graph Engine to build the <= 12 A heavy-atom graph and pass tensors to the TorchScript Runtime (src/serve/pretrained.py), which caches the 3.62 MB workspace.pt bundle in torch.inference_mode(). Below, offline modules (src/validate/, src/eval/) run Gene3D stratification, biophysical scoring, and DMPfold2 folding, feeding verified reports to the Evidence Store.
+
+--------------------------------------------------------------------------------
+[5:00 - 6:50] SECTION 3: CONTRIBUTIONS & IMPROVEMENTS OVER THE BASE PAPER
+--------------------------------------------------------------------------------
+[SCREEN ACTION]
+Switch between paper/structure_studio_ieee.pdf (Table I & Table III) and paper/figures/fig4_latency_and_mutation_speedup.png.
+
+[SPEAK]
+Let us summarize our key improvements over the Strokach et al. 2020 base paper and the technical challenges we resolved.
+
+First, we replaced GPU Voila containers and runtime torch_geometric scatter operators with a 3.62 MB frozen TorchScript bundle (workspace.pt). Across seven canonical folds spanning 36 to 583 residues, CPU inference runs 1.03x to 1.09x faster than eager PyG (7.49 ms vs. 8.15 ms on 1VII, 26.07 ms vs. 28.38 ms on 1UBQ), scaling cleanly to 254.1 ms on 583-residue serum albumin (1N5U).
+
+Second, we introduced coordinate-sensitive upload gating, an O(1)-pass deterministic top-k prefix beam decoder (ranked_choices), and a single-pass site mutation scorer delivering up to 93.6x CPU speedup over O(N) leave-one-out evaluation.
+
+Third, a core technical challenge was preserving bit-exact parity while eliminating torch_geometric: the published weights index amino acids in PAPER_AA order (G,V,A,L,I,...) rather than alphabetical order and require symmetric edge coalescing with normalized sequence separation. We solved this in export_pretrained_workspace.py by enforcing SHA-256 verification and torch.testing.assert_close assertions across every reference graph. Thank you.

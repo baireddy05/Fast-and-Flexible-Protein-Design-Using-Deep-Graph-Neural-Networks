@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#163a35">
+  <title>Design studio · Structure Studio</title>
+  <link rel="stylesheet" href="/workspace/styles.css?v=5">
+  <script defer src="/workspace/assets/3dmol/3Dmol-3.0.0.min.js"></script>
+  <script type="module" src="/workspace/navigation.js?v=3"></script>
+  <script type="module" src="/workspace/structure.js?v=5"></script>
+</head>
+<body data-page="studio">
+  <header id="workspace-header"></header>
+  <main class="shell studio" id="main">
+    <div class="page-head">
+      <div class="eyebrow">Inverse protein design</div>
+      <h1>Design studio</h1>
+      <p class="intro">Explore a protein structure and predict sequences for its shape.</p>
+    </div>
+    <div class="studio-grid">
+      <section class="viewer" aria-labelledby="viewer-title">
+        <div class="viewer-top"><span class="viewer-label" id="viewer-mode">Reference preview</span><span class="pdb-tag" id="viewer-id">PDB 1UBQ</span></div>
+        <h2 id="viewer-title">Ubiquitin</h2>
+        <div class="viewport">
+          <img id="preview" src="/workspace/assets/1ubq-front.webp" alt="Ribbon representation of the 1UBQ ubiquitin reference, front view">
+          <div id="ribbon-view" tabindex="0" role="group" aria-label="Interactive 3D ribbon diagram, use arrow keys to rotate" aria-describedby="camera-help" hidden></div>
+          <canvas id="trace" hidden tabindex="0" aria-label="3D protein backbone, rotate with arrow keys and zoom with plus or minus" aria-describedby="camera-help"></canvas>
+          <span id="empty-trace" hidden>No Cα coordinates in this chain.</span>
+        </div>
+        <div class="viewer-bottom">
+          <div><span id="viewer-caption">1UBQ · ribbon diagram</span>
+            <div class="legend" id="ribbon-legend" aria-label="Ribbon colors"><span class="helix">Helix</span><span class="sheet">Sheet</span><span class="loop">Loop</span></div>
+            <small id="camera-help" hidden>Drag to rotate · scroll or pinch to zoom</small></div>
+          <div class="view-switch" id="camera-controls" role="group" aria-label="3D view controls" hidden>
+            <button type="button" data-zoom-out aria-label="Zoom out">−</button>
+            <button type="button" data-zoom-in aria-label="Zoom in">+</button>
+            <button type="button" data-reset>Reset view</button>
+          </div>
+        </div>
+      </section>
+      <div class="studio-controls">
+        <section class="card source-card">
+          <div class="card-head"><span class="marker" aria-hidden="true">↥</span><h2>Structure input</h2></div>
+          <fieldset id="input-fields">
+            <label class="drop-area" id="drop-area" for="structure-file">
+              <strong>Choose a structure file</strong>
+              <span>or drop it here · PDB or mmCIF · 10 MiB max</span>
+              <input type="file" id="structure-file" accept=".pdb,.ent,.cif,.mmcif">
+            </label>
+            <div class="or"><span>or use an example</span></div>
+            <button type="button" class="example-button" id="demo"><span>Load ubiquitin demo</span><small>1UBI</small></button>
+          </fieldset>
+          <p id="message" class="status-line" role="status" aria-live="polite"></p>
+        </section>
+        <section class="card" id="setup-card">
+          <div class="card-head"><span class="marker" aria-hidden="true">≡</span><h2>Design settings</h2></div>
+          <p class="muted" id="setup-help">Load a supported structure to choose residues to redesign.</p>
+          <form id="design" hidden><fieldset id="design-controls">
+            <div class="design-fields-row">
+              <div><label for="positions">Residue positions</label><input id="positions" placeholder="All positions" aria-describedby="position-help"></div>
+              <div><label for="number">Candidates</label><input id="number" type="number" min="1" max="5" value="1" required></div>
+            </div>
+            <p id="position-help" class="hint">Use sequence positions, e.g. 1, 5–8. Leave empty for the whole chain.</p>
+            <button class="primary" id="generate" type="submit">Generate candidates</button>
+          </fieldset></form>
+        </section>
+      </div>
+    </div>
+    <section class="card chain-card" id="inspection" hidden>
+      <div class="section-heading"><div><div class="eyebrow">Loaded structure</div><h2 id="file-name"></h2></div>
+        <div class="chain-control"><label for="chain">Chain</label><select id="chain"></select></div>
+      </div>
+      <p id="summary" class="muted"></p><p id="eligibility" class="notice"></p>
+      <details><summary>Observed sequence and residue numbers</summary><div id="native" class="sequence"></div><p class="muted">Sequence position → residue number in file</p><p id="numbering"></p></details>
+    </section>
+    <section class="card results" id="results" hidden aria-labelledby="result-title">
+      <div class="eyebrow">Model output</div><h2 id="result-title" tabindex="-1"></h2><p id="result-note" class="muted"></p><div id="result-content"></div>
+    </section>
+    <section class="benchmark-strip" aria-labelledby="benchmark-title">
+      <div><h2 id="benchmark-title">Published model benchmark</h2><p>Mean sequence recovery · 1,283 validation proteins</p></div>
+      <div class="bench-value"><strong>27.29%</strong><span>ProteinSolver recovery</span></div>
+      <a class="evidence-link" href="/workspace/evidence.html">View evidence</a>
+    </section>
+  </main>
+</body></html>

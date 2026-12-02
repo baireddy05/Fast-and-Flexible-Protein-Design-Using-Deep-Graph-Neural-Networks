@@ -1,0 +1,5 @@
+# These files have byte-level fingerprints in the recorded experiments.
+data/raw/*.pdb -text
+src/serve/frontend/assets/*.pdb -text
+docs/ProteinSolver-source.txt -text
+deploy/oracle/*.sh text eol=lf

@@ -1,0 +1,446 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{./}{figures/}}
+
+\renewcommand\IEEEkeywordsname{Keywords}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+
+\makeatletter
+\newcommand{\linebreakand}{%
+  \end{@IEEEauthorhalign}
+  \hfill\mbox{}\par
+  \mbox{}\hfill\begin{@IEEEauthorhalign}
+}
+\makeatother
+
+\definecolor{ssBlue}{RGB}{28,78,128}
+\definecolor{ssTeal}{RGB}{24,124,118}
+\definecolor{ssSlate}{RGB}{72,84,96}
+\definecolor{ssTint}{RGB}{240,246,252}
+\definecolor{ssWarn}{RGB}{252,243,235}
+
+\begin{document}
+
+\title{Structure Studio: Reproducible CPU Deployment and Stratified Auditing of Inverse Protein Design GNNs}
+
+\author{
+\IEEEauthorblockN{CH. Vigneshwar}
+\IEEEauthorblockA{Dept.\ of CSE (AI\&ML)\\
+Keshav Memorial College\\
+of Engineering (KMCE),\\
+Hyderabad, India\\
+vigni143.ch@gmail.com}
+\and
+\IEEEauthorblockN{B. Rithwik Reddy}
+\IEEEauthorblockA{Dept.\ of CSE (AI\&ML)\\
+Keshav Memorial College\\
+of Engineering (KMCE),\\
+Hyderabad, India\\
+baireddyrithwikreddy05@gmail.com}
+\and
+\IEEEauthorblockN{K. Divyansh}
+\IEEEauthorblockA{Dept.\ of CSE (AI\&ML)\\
+Keshav Memorial College\\
+of Engineering (KMCE),\\
+Hyderabad, India\\
+kavalidivyansh@gmail.com}
+\linebreakand
+\IEEEauthorblockN{K. Rushi Chandra}
+\IEEEauthorblockA{Dept.\ of CSE\\
+Keshav Memorial College\\
+of Engineering (KMCE),\\
+Hyderabad, India\\
+karnamrushichandra@gmail.com}
+\and
+\IEEEauthorblockN{A. Kapil Kumar}
+\IEEEauthorblockA{Dept.\ of CSE (AI\&ML)\\
+Keshav Memorial College\\
+of Engineering (KMCE),\\
+Hyderabad, India\\
+kapilkumaraakaram@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Inverse protein design seeks amino acid sequences compatible with a target three-dimensional (3D) backbone topology. While graph neural networks such as ProteinSolver formulated inverse folding as a constraint satisfaction problem (CSP) and achieved landmark computational speedups over physics-based sampling, practical adoption and rigorous reproducibility remain constrained by heavy GPU-oriented runtime dependencies, $O(N)$-pass leave-one-out mutation bottlenecks, unstratified evaluation benchmarks, and missing template-free structural verification across diverse folds. This paper presents \textbf{Structure Studio}, a self-contained CPU-first workbench and empirical audit framework built around the published ProteinSolver edge-convolution and aggregation (ECA) network (\url{https://github.com/<username>/structure-studio}). We freeze the verified $567{,}060$-parameter network into a $3.62\text{ MB}$ TorchScript bundle (\texttt{workspace.pt}) served via FastAPI without \texttt{torch\_geometric}, introduce a triangle-inequality $17.001\,\text{\AA}$ \texttt{cKDTree} prefilter for exact $\le 12\,\text{\AA}$ heavy-atom contact updates on aligned PDB/mmCIF conformers, pair a single-pass \texttt{site} mutation approximation with an $O(1)$-pass top-$k$ prefix beam decoder, and integrate template-free CPU DMPfold2 structural validation. Auditing both held-out Gene3D shards reproduces $27.29\%$ validation ($n=1{,}283$; $95\%$ family-bootstrap CI $[25.79\%, 28.78\%]$) and $26.57\%$ test ($n=1{,}420$; CI $[24.96\%, 28.17\%]$) one-shot sequence recovery while confirming full $20$-amino-acid activity and exposing a drop to $18.30\%$ on test domains with few secondary structures. On standard CPU hardware, one-shot generation scales from $5.3\text{ ms}$ ($36$ residues) to $254.1\text{ ms}$ ($583$ residues), and single-pass \texttt{site} mutation scoring achieves Pearson $r=0.960\text{--}0.984$ with $41.4\times\text{--}93.6\times$ speedup over $O(N)$ leave-one-out scoring. Multi-fold DMPfold2 tests confirm incremental decoding reduces ubiquitin C$_\alpha$ RMSD ($4.10\,\text{\AA}$ vs.\ $4.88\,\text{\AA}$) and charge clashes ($3.87$ vs.\ $7.74$ per $100$ contacts) while raising folding confidence ($0.796$ vs.\ $0.639$).
+\end{abstract}
+
+\begin{IEEEkeywords}
+inverse protein design; graph neural networks; TorchScript deployment; constraint satisfaction; structure validation; Gene3D stratification
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Protein function emerges from the 3D spatial arrangement adopted by a linear polypeptide chain, making the engineering of novel sequences for predetermined topologies---known as the inverse folding or protein design problem---central to therapeutic development and industrial biocatalysis \cite{bommarius2013biocatalysts,chevalier2017therapeutic}. Because sequence space grows exponentially as $20^N$ with chain length $N$, classical design pipelines rely on Markov-chain Monte Carlo sampling coupled with physics-based force fields or Rosetta energy functions \cite{alford2017rosetta}. Despite experimental successes \cite{rocklin2017global}, classical conformational sampling and rotamer packing remain computationally intensive, often requiring minutes to hours per single-point mutation evaluation \cite{strokach2020proteinsolver}.
+
+To accelerate sequence generation, deep learning methods have increasingly framed inverse folding as conditional prediction over residue-level geometric features \cite{li2014direct,wang2018design,oconnell2018spin2,ingraham2019generative,anand2020learned}. In particular, ProteinSolver \cite{strokach2020proteinsolver} modeled residue-contact graphs as deep constraint satisfaction problems (CSPs) analogous to Sudoku puzzles, training residual edge-convolution and aggregation (ECA) networks across $72{,}464{,}122$ Gene3D/UniParc domain sequences mapped onto $>80{,}000$ Protein Data Bank (PDB) templates \cite{berman2000pdb,dawson2017cath,lewis2017gene3d,uniprot2015}. While ProteinSolver achieved $27.29\%$ validation sequence recovery, significant correlation with ProTherm stability measurements (Spearman $\rho = 0.44$) \cite{bava2004protherm}, and circular dichroism verification on serum albumin, three practical and scientific gaps limit lightweight deployment and transparent auditing.
+
+First, interactive web serving in the reference ecosystem depended on Voila containers orchestrated over Kubernetes with NVIDIA Tesla T4 GPUs and runtime \texttt{torch\_geometric} graph operators \cite{fey2019pyg}, leaving CPU-only academic environments without a self-contained offline PDB/mmCIF inspector or coordinate-sensitive contact updater. Second, scoring single-residue mutations via leave-one-out wild-type vs.\ mutant score differences (STAR Methods \texttt{e2} of \cite{strokach2020proteinsolver}) requires $O(N)$ full passes per variant, creating interactive latency bottlenecks ($>2\text{ s}$ per substitution on ubiquitin CPU inference). Third, existing benchmarks report aggregate recovery without Gene3D superfamily cluster confidence intervals, CATH architectural stratification \cite{dawson2017cath}, or paired multi-fold evaluations comparing one-shot vs.\ incremental decoding via template-free neural structure predictors such as DMPfold2 \cite{kandathil2022dmpfold2} alongside classical biophysical checks \cite{martirenom2004modeller,xu2012quark}.
+
+To close these gaps, this study investigates whether a decoupled TorchScript CPU runtime, triangle-inequality spatial indexing, single-pass site-mutation approximation, and family-stratified auditing can preserve bit-exact reference inference fidelity while establishing quantitative latency, foldability, and generalization trade-offs. Specifically, we make three contributions:
+\begin{itemize}
+    \item \textbf{Self-Contained CPU Runtime and Coordinate-Sensitive Engine:} We compile the verified $567{,}060$-parameter ProteinSolver network into a checksum-guarded $3.62\text{ MB}$ TorchScript bundle (\texttt{workspace.pt}) served over FastAPI and ES-module JavaScript with offline 3Dmol.js \cite{rego2015threedmol} and 2D Canvas backbone viewers, backed by Biotite parsing \cite{kunzmann2018biotite}, Kabsch rigid alignment \cite{kabsch1976rotation}, and a triangle-inequality $17.001\,\text{\AA}$ \texttt{cKDTree} \cite{virtanen2020scipy} prefilter preserving exact $\le 12\,\text{\AA}$ heavy-atom contacts.
+    \item \textbf{Fast Single-Pass Mutation Scoring and Deterministic Prefix Beam:} We formulate \texttt{mode="site"} conditional log-odds scoring and demonstrate Pearson $r=0.960\text{--}0.984$ and $90.0\%\text{--}93.3\%$ sign agreement against exact $O(N)$ \texttt{mode="full"} evaluation across $90$ sampled substitutions on three folds, yielding $41.4\times\text{--}93.6\times$ CPU speedups alongside an $O(1)$-pass additive-probability top-$k$ beam for partial designs.
+    \item \textbf{Stratified Validation/Test Audits and Multi-Fold DMPfold2 Validation:} Using $10{,}000$-replicate Gene3D family-cluster bootstrapping across all $1{,}283$ validation ($138$ families) and $1{,}420$ test ($150$ families) domains, we establish $95\%$ CIs, verify full $20$-amino-acid utilization, and expose sharp accuracy degradation on Class~4 domains ($18.30\%$ test), while benchmarking template-free CPU DMPfold2 RMSDs and electrostatic clash counts across \texttt{1VII}, \texttt{1CRN}, and \texttt{1UBQ}.
+\end{itemize}
+
+Reproducibility scripts, TorchScript exporters, and audit workflows are available at \url{https://github.com/<username>/structure-studio}. The remainder of this paper is organized as follows. Section~II summarizes prior inverse-folding literature and research gaps. Section~III formalizes the CSP graph formulation, triangle-inequality geometry engine, ECA architecture, Algorithm~1, and implementation stack. Section~IV reports stratified benchmarks, amino-acid profiles, CPU scaling, mutation fidelity, and multi-fold DMPfold2 RMSDs. Section~V discusses mechanistic findings and candid limitations, and Section~VI concludes.
+
+\section{Related Work}
+
+Table~\ref{tab:related_work} summarizes representative prior inverse-folding, deep representation, and validation frameworks relative to Structure Studio.
+
+\begin{table*}[t]
+\centering
+\caption{Comparative Literature Summary across Inverse Protein Design and Validation Frameworks}
+\label{tab:related_work}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}l@{\hspace{7pt}}L{3.75cm}@{\hspace{7pt}}L{3.25cm}@{\hspace{7pt}}L{3.80cm}@{\hspace{7pt}}L{5.65cm}@{}}
+\toprule
+\textbf{Ref} & \textbf{Method} & \textbf{Dataset / Scale} & \textbf{Key Reported Result} & \textbf{Primary Limitation Addressed Here} \\
+\midrule
+\cite{dalpalu2004csp} & Constraint Logic Programming & Selected lattice/PDB motifs & Formal CSP backbone feasibility & Exponential search; no learned evolutionary priors \\
+\cite{li2014direct} & Fragment/Nonlocal Neural Net & Curated PDB chains & Profile recovery in $\approx 30\text{--}39\%$ range & Relies on hand-crafted structural energy features \\
+\cite{alford2017rosetta} & Rosetta (\texttt{ddg\_monomer}, \texttt{cartesian}) & ProTherm \& de novo sets & Physics-based $\Delta\Delta G$ & Minutes to hours per single mutation \cite{strokach2020proteinsolver} \\
+\cite{oconnell2018spin2} & SPIN2 Deep Neural Net & PDB backbone coordinates & Sequence profile prediction ($\approx 30\text{--}39\%$) & Limited to small experimental datasets \\
+\cite{wang2018design} & Deep Learning Design NN & PDB geometric descriptors & Conditional residue probability scoring & Fixed local structural encodings \\
+\cite{ingraham2019generative} & Structured Transformer & CATH 4.2 structures & $30\text{--}39\%$ recovery; autoregressive & Sequential order constraint; limited homolog scale \\
+\cite{strokach2020proteinsolver} & ProteinSolver ($567\text{k}$ ECA GNN) & $72.46\text{M}$ Gene3D/UniParc seqs & $27.29\%$ Fig.~2B; $\rho=0.44$ ProTherm & GPU Voila server; $O(N)$ mutations; unstratified shards \\
+\cite{dauparas2022proteinmpnn} & ProteinMPNN (Backbone MPNN) & Curated PDB assemblies & $52.4\%$ CATH recovery (vs.\ $32.9\%$ Rosetta) & Autoregressive N--C$_\alpha$--C--O--C$_\beta$ decoder; higher runtime \\
+\cite{hsu2022esmif1} & ESM-IF1 (GVP-Transformer) & PDB + $12\text{M}$ AF2 UniRef50 & $51\%$ CATH recovery ($72\%$ buried) & Massive $12\text{M}$-fold pretraining; heavy Transformer \\
+\cite{kandathil2022dmpfold2} & DMPfold2 (End-to-End GNN) & MSAs / BFD exploration & Sub-second end-to-end folding & Forward folder only; legacy \texttt{torch.symeig} breaks Torch 2.14 \\
+\textbf{Ours} & \textbf{Structure Studio (2026)} & \textbf{Val ($1{,}283$), Test ($1{,}420$), 7 Folds} & \textbf{$27.29\%/26.57\%$ CI; $93.6\times$ mut.\ speedup} & \textbf{Generation gated to verified folds; inspection unrestricted} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Physics-Based and Classical CSP Inverse Folding}
+Classical protein design formulates sequence selection as energy minimization over fixed or flexible backbones using physical and statistical potentials such as Rosetta \cite{alford2017rosetta}. While high-throughput DNA synthesis and protease-stability assays validated thousands of designed miniproteins \cite{chevalier2017therapeutic,rocklin2017global}, Markov-chain Monte Carlo search traverses only a minuscule fraction of the $20^N$ combinatorial space. Earlier exact CSP formulations using constraint logic programming and local search \cite{dalpalu2004csp,ullah2010csp} demonstrated formal rigor on compact lattice abstractions but struggled to derive continuous, transferable rules directly from evolutionary sequence databases.
+
+\subsection{Deep Neural Sequence Design and Structure Validation}
+Neural inverse-folding models predict residue compatibility directly from geometric descriptors \cite{li2014direct,oconnell2018spin2,wang2018design,anand2020learned}. Ingraham et al.\ \cite{ingraham2019generative} introduced the Structured Transformer using backbone dihedral angles and local coordinate frames in an autoregressive decoder, achieving recovery rates comparable to evolutionary family identity ($30\%\text{--}39\%$). Building on distance-matrix representations of protein folds \cite{senior2020alphafold}, Strokach et al.\ \cite{strokach2020proteinsolver} departed from backbone dihedrals, encoding solely heavy-atom residue contact distances ($\le 12\,\text{\AA}$) and signed chain separations inside a bidirectional ECA graph network \cite{battaglia2018relational,wang2019dgcnn} trained on $72.46\text{M}$ Gene3D homologs \cite{lewis2017gene3d}. More recently, ProteinMPNN \cite{dauparas2022proteinmpnn} reached $52.4\%$ native sequence recovery using message passing over backbone $\text{N}\text{--}\text{C}_\alpha\text{--}\text{C}\text{--}\text{O}\text{--}\text{C}_\beta$ coordinates and random-order autoregressive decoding, while ESM-IF1 \cite{hsu2022esmif1} combined geometric vector perceptrons with an autoregressive Transformer trained on $12\text{M}$ AlphaFold2-predicted structures to reach $51\%$ overall ($72\%$ buried) CATH recovery. Despite higher recovery in those larger autoregressive models, deploying and auditing ProteinSolver remains uniquely valuable because of its compact $567{,}060$-parameter ($3.62\text{ MB}$ TorchScript) footprint, sub-second CPU latency ($5.3\text{--}254.1\text{ ms}$ across $36\text{--}583$ residues), and distinct non-autoregressive CSP formulation supporting $O(1)$-pass conditional fill-in and fast single-pass \texttt{site} mutational scanning. Downstream validation in prior pipelines relied on homology modeling (Modeller \cite{martirenom2004modeller}), fragment assembly (QUARK \cite{xu2012quark}), Rosetta scoring, and explicit-solvent molecular dynamics; end-to-end predictors like DMPfold2 \cite{kandathil2022dmpfold2} now enable fast CPU verification once legacy PyTorch API deprecations are resolved.
+
+\subsection{Research Gaps}
+Synthesizing Table~\ref{tab:related_work} exposes three interrelated gaps. First, reproducible lightweight CPU deployment with interactive PDB/mmCIF inspection and coordinate-sensitive heavy-atom contact updates is absent from the base ecosystem, where reference notebooks depend on \texttt{torch\_geometric} and external GPUs. Second, systematic latency-accuracy characterizations for $O(1)$ mutation approximations vs.\ STAR Methods \texttt{e2} leave-one-out differences, alongside template-free folding comparisons between one-shot and incremental decoding across diverse small folds, remain unreported. Third, existing benchmarks lack Gene3D superfamily cluster confidence intervals, CATH architectural class breakdowns, sequence-length profiles, and full $20$-amino-acid prediction frequency audits across both held-out validation and test shards.
+
+\section{Methodology}
+
+Fig.~\ref{fig:architecture} presents the complete Structure Studio architecture, separating stateless CPU serving from offline research audits and multi-fold validation while sharing canonical heavy-atom graph constructors.
+
+\begin{figure*}[t]
+\centering
+\resizebox{0.90\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\scriptsize,
+    box/.style={draw=ssBlue, rounded corners=3pt, fill=ssTint, align=center, minimum height=0.88cm, inner sep=4pt, line width=0.7pt},
+    servebox/.style={draw=ssTeal, rounded corners=3pt, fill=white, align=center, minimum height=0.88cm, inner sep=4pt, line width=0.8pt},
+    auditbox/.style={draw=ssSlate, rounded corners=3pt, fill=ssWarn, align=center, minimum height=0.88cm, inner sep=4pt, line width=0.7pt},
+    arr/.style={-{Stealth[length=2.2mm]}, line width=0.75pt, color=ssSlate},
+    group/.style={draw=ssSlate!60, dashed, rounded corners=4pt, inner xsep=7pt, inner ysep=6pt}
+]
+% Row 1: Serving Pipeline
+\node[servebox, text width=2.45cm] (ui) {\textbf{Browser Frontend}\\HTML5/CSS, ES6,\\3Dmol.js \& Canvas};
+\node[servebox, right=1.15cm of ui, text width=2.35cm] (api) {\textbf{FastAPI Gateway}\\10\,MiB Limit, Pydantic,\\Worker Offload};
+\node[servebox, right=1.15cm of api, text width=2.55cm] (insp) {\textbf{Structure Inspector}\\Biotite Model-1 Parse,\\Kabsch Superposition};
+\node[servebox, right=1.15cm of insp, text width=2.65cm] (graph) {\textbf{Contact Graph Engine}\\17.001\,\AA{} Prefilter,\\$\le 12$\,\AA{} Heavy-Atom Graph};
+\node[servebox, right=1.15cm of graph, text width=2.65cm] (ts) {\textbf{TorchScript Runtime}\\\texttt{workspace.pt} (3.62\,MB),\\Beam \& \texttt{site}/\texttt{full} Score};
+
+% Row 2: Research, Folding & Audit
+\node[box, below=2.05cm of ui, text width=2.45cm] (evid) {\textbf{Evidence Store}\\1UBQ Saved Folds,\\27.29\% Audit Summary};
+\node[auditbox, below=2.05cm of api, text width=2.35cm] (dmp) {\textbf{DMPfold2 Validator}\\CPU Template-Free Fold,\\SVD RMSD \& Confidence};
+\node[auditbox, below=2.05cm of insp, text width=2.55cm] (biophys) {\textbf{Biophysical Scorer}\\Core Packing $r$, Clashes,\\KD \& Net Charge};
+\node[auditbox, below=2.05cm of graph, text width=2.65cm] (strat) {\textbf{Stratified Auditor}\\CATH Class, Length Bin,\\10k Family Bootstrap};
+\node[auditbox, below=2.05cm of ts, text width=2.65cm] (qa) {\textbf{Parquet \& QA Suite}\\Val/Test Shards, TS Parity,\\Upload \& API Contracts};
+
+% Serving row + enclosed feedback arrow
+\draw[arr] (ui) -- node[above, font=\tiny]{HTTP} (api);
+\draw[arr] (api) -- node[above, font=\tiny]{PDB/mmCIF} (insp);
+\draw[arr] (insp) -- node[above, font=\tiny]{Aligned} (graph);
+\draw[arr] (graph) -- node[above, font=\tiny]{Tensors} (ts);
+\coordinate (topbus) at ($(ts.north)+(0,0.30)$);
+\draw[arr] (ts.north) -- (topbus) -| node[pos=0.25, above, font=\tiny]{JSON Designs / Mut.\ Log-Odds} (ui.north);
+\coordinate (toppad) at ($(topbus)+(0,0.22)$);
+
+% Research/audit row + enclosed benchmark arrow
+\draw[arr] (qa) -- (strat);
+\draw[arr] (strat) -- (biophys);
+\draw[arr] (biophys) -- (dmp);
+\draw[arr] (dmp) -- (evid);
+\draw[arr] (evid) -- node[left, font=\tiny]{UI Cards} (ui);
+\coordinate (botbus) at ($(qa.south)+(0,-0.30)$);
+\draw[arr] (qa.south) -- (botbus) -| node[pos=0.25, below, font=\tiny]{27.29\% Val / 26.57\% Test \& SHA-256 Hashes} (evid.south);
+\coordinate (botpad) at ($(botbus)+(0,-0.22)$);
+
+% Non-overlapping cross-plane routing centered in the inter-row corridor
+\draw[arr] (ts.south) -- ++(0,-0.70) -| node[pos=0.25, below, font=\tiny]{Candidates for Folding} (dmp.north);
+\draw[arr] (graph.south) -- ++(0,-1.22) -| node[pos=0.25, below, font=\tiny]{Canonical Heavy-Atom Reference} (qa.north);
+
+% Dashed plane boundaries strictly enclosing all arrows and labels
+\node[group, fit=(ui)(api)(insp)(graph)(ts)(toppad), label={[font=\scriptsize\bfseries, text=ssTeal, yshift=3pt]above:Production CPU Serving Plane (\texttt{src/serve/}, \texttt{src/generate/}, No \texttt{torch\_geometric})}] {};
+\node[group, fit=(evid)(dmp)(biophys)(strat)(qa)(botpad), label={[font=\scriptsize\bfseries, text=ssSlate, yshift=-3pt]below:Offline Benchmarking, Structural Validation, and QA Plane (\texttt{src/validate/}, \texttt{src/eval/})}] {};
+\end{tikzpicture}%
+}
+\caption{Structure Studio system architecture separating the slim CPU serving plane (FastAPI, Biotite structure inspector, $17.001\,\text{\AA}$ contact updater, and TorchScript \texttt{workspace.pt} runtime without \texttt{torch\_geometric}) from the offline DMPfold2 validation, biophysical scoring, and stratified Gene3D benchmarking plane.}
+\label{fig:architecture}
+\end{figure*}
+
+\subsection{Problem Formulation}
+Given a target backbone topology of length $L$, inverse protein design is formulated as a discrete CSP over an undirected residue graph $G=(V, E)$, where each node $i \in \{1,\dots,L\}$ represents a residue with categorical state $x_i \in \{0,\dots,19\} \cup \{m\}$ spanning the $20$ standard amino acids plus a mask token $m$. Let $\mathbf{r}_u \in \mathbb{R}^3$ denote the Cartesian coordinate of heavy atom $u \in \mathcal{A}_i$ belonging to residue $i$. An unordered residue pair $(i, j)$ ($i \neq j$) enters $E$ as symmetric directed edges if its minimum inter-residue heavy-atom Euclidean distance satisfies:
+\begin{equation}
+d_{ij} = \min_{u \in \mathcal{A}_i,\, v \in \mathcal{A}_j} \|\mathbf{r}_u - \mathbf{r}_v\|_2 \le 12.0\,\text{\AA}
+\label{eq:contact}
+\end{equation}
+Each directed edge $(i, j)$ carries a two-dimensional feature vector $\mathbf{f}_{ij} = [(d_{ij} - 6)/12,\; (j - i)/68.1319]^\top$ encoding normalized minimum inter-residue distance and signed sequence separation matching \cite{strokach2020proteinsolver}. The published ProteinSolver network indexes node tokens via the canonical \texttt{PAPER\_AA} ordering (\texttt{G,V,A,L,I,C,M,F,W,P,D,E,S,T,Y,Q,N,K,R,H} with mask token index $20$), outputting $20$ amino acid logits per site. Given native sequence $\mathbf{y} = (y_1,\dots,y_L)$ and masked site set $\mathcal{M} \subset \{1,\dots,L\}$, conditional prediction evaluates per-site token likelihood $P_{\theta}(y_i \mid \mathbf{x}_{\setminus \mathcal{M}}, G)$ and one-shot sequence recovery:
+\begin{equation}
+\mathrm{Rec}(G, \mathbf{y}) = \frac{1}{L}\sum_{i=1}^{L} \mathbb{I}\!\left[\arg\max_{a \in \{0,\dots,19\}} P_{\theta}\!\left(a \mid \mathbf{m}, G\right) = y_i\right]
+\label{eq:recovery}
+\end{equation}
+where $\mathbf{m}$ masks every residue token simultaneously in a single forward pass (Figure~2B protocol of \cite{strokach2020proteinsolver}).
+
+\subsection{Structural Parsing, Upload Gating, and Triangle-Inequality Prefiltering}
+Arbitrary uploaded PDB or mmCIF payloads (bounded at $10\text{ MiB}$) are supported for structural inspection and secondary-structure annotation: \texttt{protein\_atoms()} parses Model~1 via Biotite \cite{kunzmann2018biotite}, retaining primary alternate conformations (\texttt{altloc='first'}), removing hydrogens, and filtering canonical residues with C$_\alpha$ anchors, while \texttt{describe\_chain()} extracts deterministic atom keys, sequences, original file residue labels (\texttt{1->res\_id} to preserve gaps and insertion codes), C$_\alpha$ traces, carbonyl oxygen (\texttt{O}) vectors, and Biotite secondary-structure annotations (\texttt{a}, \texttt{b}, \texttt{c}). Client visualization routes complete chains to bundled 3Dmol.js \cite{rego2015threedmol} and falls back cleanly to a depth-sorted HTML5 Canvas renderer (\texttt{backbone-viewer.js}) whenever carbonyl oxygens are absent or only a single residue is observed. Conversely, generative sequence design is intentionally gated to verified reference folds (\texttt{1UBQ}, \texttt{1CRN}, \texttt{1VII}) matching strict rigid-superposition tolerances so users never receive uncalibrated out-of-distribution scores on arbitrary backbones (consistent with Section~V-B).
+
+For upload-driven ubiquitin design, \texttt{match\_chain()} rigidly superimposes uploaded coordinates $\tilde{\mathbf{r}}_u$ onto SHA-256-verified reference coordinates $\mathbf{r}_u$ via proper-rotation Kabsch SVD \cite{kabsch1976rotation}, rejecting coordinates whose heavy-atom deviation or RMSD exceeds tolerances ($\Delta = 2.5\,\text{\AA}$ on ubiquitin conformers; $0.005\,\text{\AA}$ on \texttt{1CRN}/\texttt{1VII}). Recomputing an exact $O(|\mathcal{A}|^2)$ spatial search on every conformer upload is unnecessary because all uploaded heavy atoms obey bounded displacement $\max_u \|\tilde{\mathbf{r}}_u - \mathbf{r}_u\|_2 < \Delta$ after alignment. By two applications of the triangle inequality, any atom pair satisfying $\|\tilde{\mathbf{r}}_u - \tilde{\mathbf{r}}_v\|_2 \le 12.0\,\text{\AA}$ obeys:
+\begin{equation}
+\|\mathbf{r}_u - \mathbf{r}_v\|_2 \le \|\tilde{\mathbf{r}}_u - \tilde{\mathbf{r}}_v\|_2 + \|\tilde{\mathbf{r}}_u - \mathbf{r}_u\|_2 + \|\tilde{\mathbf{r}}_v - \mathbf{r}_v\|_2 < 12.0 + 2\Delta
+\label{eq:triangle}
+\end{equation}
+In \texttt{ubiquitin\_neighbors()}, setting $\Delta = 2.5\,\text{\AA}$ justifies caching candidate reference atom pairs $(u, v)$ once using \texttt{scipy.spatial.cKDTree} \cite{virtanen2020scipy} at cutoff $17.001\,\text{\AA}$. On any uploaded conformer, exact minimum inter-residue distances are recomputed via vectorized distances over cached candidate pairs followed by \texttt{np.minimum.at} reductions, reproducing exact $\le 12\,\text{\AA}$ edges ($1{,}419$ contacts on native \texttt{1UBI}; $1{,}409$ contacts under $1.005\times$ coordinate perturbation).
+
+\subsection{ECA Architecture, TorchScript Lowering, Beam Decoding, and Dual-Mode Scoring}
+Each of the $N_{\mathrm{blk}}=4$ residual ECA blocks \cite{strokach2020proteinsolver} updates $d=128$-dimensional edge representations $\mathbf{e}_{ij}^n$ and node embeddings $\mathbf{v}_i^n$ ($n=1,\dots,4$) via:
+\begin{align}
+\Delta \mathbf{e}_{ij}^n &= g_{\Theta}^n\!\left(\mathbf{v}_i^n \,\|\, \mathbf{v}_j^n \,\|\, \mathbf{e}_{ij}^n\right), \quad \mathbf{e}_{ij}^{n+1} = \mathbf{e}_{ij}^n + \Delta \mathbf{e}_{ij}^n \label{eq:eca_edge}\\
+\Delta \mathbf{v}_i^n &= \sum_{j \in \mathcal{N}(i)} h_{\Theta}^n\!\left(\mathbf{e}_{ij}^{n+1},\, \mathbf{v}_i^n\right), \quad \mathbf{v}_i^{n+1} = \mathbf{v}_i^n + \Delta \mathbf{v}_i^n \label{eq:eca_node}
+\end{align}
+Specifically, the verified \texttt{Net} architecture comprises $567{,}060$ trainable parameters using $2$-layer+LayerNorm node/edge input embeddings, $2d=256$ edge hidden widths, Dropout~$0.2$, and unnormalized sum aggregation via \texttt{EdgeConvMod(aggr="add")} \cite{fey2019pyg}. To eliminate runtime \texttt{torch\_geometric} dependencies, \texttt{export\_pretrained\_workspace.py} verifies checkpoint SHA-256 integrity, lowers \texttt{Net} via \texttt{torch.jit.freeze} into \texttt{workspace.pt} ($3.62\text{ MB}$), and asserts numerical parity against eager execution across all four reference graphs via \texttt{torch.testing.assert\_close}.
+
+For partial redesign over $|\mathcal{M}|$ user-selected loci in \texttt{ranked\_choices()}, instead of running independent iterative passes per candidate, a single $O(1)$ masked forward pass yields per-site probabilities $p_i(a) = P_{\theta}(y_i=a \mid \mathbf{x}_{\setminus \mathcal{M}}, G)$, expanded left-to-right via an exact top-$k$ prefix beam maximizing $\sum_{i \in \mathcal{M}} p_i(a_i)$ with deterministic native-match and alphabetical tie-breaking.
+
+For mutational scoring of substitution $y_i^{\mathrm{wt}} \to a$ at locus $i$, Strokach et al.\ \cite{strokach2020proteinsolver} define full leave-one-out sequence log-probability difference (\texttt{mode="full"}):
+\begin{equation}
+\begin{split}
+\Delta\mathcal{S}_{\mathrm{full}}(i, a) ={}& \frac{1}{L}\sum_{j=1}^L \log P_{\theta}\!\left(\tilde{y}_j \mid \tilde{\mathbf{y}}_{\setminus j}, G\right) \\
+& - \frac{1}{L}\sum_{j=1}^L \log P_{\theta}\!\left(y_j \mid \mathbf{y}_{\setminus j}, G\right)
+\end{split}
+\label{eq:mut_full}
+\end{equation}
+where $\tilde{\mathbf{y}} = \mathbf{y}_{i\leftarrow a}$, requiring $L$ forward passes per mutant once the wild-type baseline is cached. Structure Studio provides both exact \texttt{full} verification and a fast single-pass \texttt{mode="site"} conditional log-odds approximation:
+\begin{equation}
+\begin{split}
+\Delta\mathcal{S}_{\mathrm{site}}(i, a) ={}& \log P_{\theta}\!\left(y_i = a \mid \mathbf{y}_{\setminus i}, G\right) \\
+& - \log P_{\theta}\!\left(y_i = y_i^{\mathrm{wt}} \mid \mathbf{y}_{\setminus i}, G\right)
+\end{split}
+\label{eq:mut_site}
+\end{equation}
+Thus, scoring $M$ candidate point mutations reduces forward-pass complexity from:
+\begin{equation}
+\begin{split}
+\mathcal{C}_{\mathrm{full}}(M, L) &= O\!\left(M \cdot L \cdot (L + |E|)\right) \\
+\longrightarrow\; \mathcal{C}_{\mathrm{site}}(M, L) &= O\!\left(M \cdot (L + |E|)\right)
+\end{split}
+\label{eq:complexity}
+\end{equation}
+
+\subsection{Algorithm 1: Structure Studio Inference and Validation Pipeline}
+
+\begin{algorithm}[t]
+\caption{Structure Studio Inference, Upload Contact Update, and Biophysical/Structural Audit}
+\label{alg:structure_studio}
+\scriptsize
+\begin{algorithmic}[1]
+\Require Raw structure bytes $B$, target positions $\mathcal{M}$, beam width $k \in [1,5]$, frozen bundle $\mathcal{W}=\texttt{workspace.pt}$
+\Ensure Top-$k$ sequences $\{\hat{\mathbf{y}}^{(1)},\dots,\hat{\mathbf{y}}^{(k)}\}$, contact count $|E|/2$, and biophysical/RMSD report
+\State $\mathcal{A} \gets \text{ProteinAtoms}(\text{DecodeUTF8}(B, \le 10\text{ MiB}), \text{model}=1, \text{altloc}=\text{'first'})$
+\State $\mathcal{D} \gets \text{DescribeChain}(\mathcal{A})$ \Comment{Sequence, C$_\alpha$, \texttt{O}, Biotite SSE}
+\State $(r^{\star}, \mathrm{rmsd}) \gets \text{MatchChain}(\mathcal{D}, \mathcal{W}.\text{refs})$ \Comment{Proper-rotation SVD}
+\If{$\mathrm{rmsd} < \Delta_{\mathrm{tol}}(r^{\star})$} \Comment{$2.5\,\text{\AA}$ UB; $0.005\,\text{\AA}$ 1CRN/1VII}
+    \State $E, \mathbf{f} \gets \text{ReferenceGraph}(\text{VectorizedContacts}(\mathcal{A}, 17.001\,\text{\AA}))$
+\Else
+    \State \Return Inspection-only descriptor $\mathcal{D}$ \Comment{Safe gating}
+\EndIf
+\State $\mathbf{x} \gets \text{MaskPositions}(\mathcal{D}.\text{seq}, \mathcal{M})$
+\State $\mathbf{Z} \gets \mathcal{W}.\text{model}(\mathbf{x}, E, \mathbf{f})$ \Comment{TorchScript \texttt{inference\_mode}, $O(1)$ pass}
+\State $\{\hat{\mathbf{y}}^{(1)},\dots,\hat{\mathbf{y}}^{(k)}\} \gets \text{PrefixBeam}(\mathbf{Z}[\mathcal{M}, :20], k)$
+\For{$c = 1$ to $k$}
+    \State Compute core-packing $r$, charge clashes, mean KD, net charge on $\hat{\mathbf{y}}^{(c)}$
+    \If{DMPfold2 audit requested}
+        \State Fold $\hat{\mathbf{y}}^{(c)}$ on CPU ($10$ iter, $100$ minsteps); compute Kabsch C$_\alpha$ RMSD
+    \EndIf
+\EndFor
+\State \Return Ranked candidates, $|E|/2$, biophysical metrics, and optional RMSD
+\end{algorithmic}
+\end{algorithm}
+
+Algorithm~\ref{alg:structure_studio} executes deterministically within a bounded single forward pass (Steps~9--10) once structural eligibility is verified (Steps~3--6). Using prefix-beam width $k \le 5$ incurs negligible $O(|\mathcal{M}| \cdot k \log k)$ overhead while surfacing saved or on-demand biophysical metrics (Kyte-Doolittle hydropathy \cite{kyte1982hydropathy}, core-packing $r$, charge clashes, net charge) and Kabsch C$_\alpha$ RMSD results (Steps~12--16). End-to-end serving inference complexity per one-shot design scales linearly with residue and contact counts as $O(L + |E|)$, with zero dynamic graph-framework allocation.
+
+\subsection{Implementation Details}
+The CPU serving environment runs Python 3.11.0, PyTorch 2.14.1+cpu \cite{paszke2017pytorch}, FastAPI 0.142.2, Uvicorn 0.54.0, Biotite 1.6.0, NumPy 2.4.6, and SciPy 1.17.1 with a $1.13\text{ MB}$ vanilla ES-module frontend and $3.62\text{ MB}$ TorchScript model bundle (no \texttt{torch\_geometric}). Offline Parquet, Biopython, and PyG verification executes in a segregated Python 3.11.0 environment running PyTorch 2.14.0+cpu, \texttt{torch\_geometric} 2.8.0.post1, PyArrow 25.0.1, Biopython 1.88, NumPy 2.4.6, and SciPy 1.17.1.
+
+Validation and test evaluations use Strokach et al.'s official \texttt{validation.snappy.parquet} ($1{,}283$ eligible domains across $138$ Gene3D superfamilies, $178{,}957$ residues, $48$ excluded) and \texttt{test.snappy.parquet} ($1{,}420$ domains across $150$ superfamilies, $199{,}634$ residues, $41$ excluded); full SHA-256 checksums for all shards, checkpoints, and outputs are verified programmatically and recorded in the repository. Uncertainty is quantified via $10{,}000$-replicate Gene3D superfamily cluster bootstrapping (seed $42$) to respect intra-family correlation. Multi-fold template-free folding uses pinned DMPfold2 commit \texttt{442049be} on CPU ($10$ recycle iterations, $100$ minimization steps, seed $42$), restoring PyTorch 2.14 compatibility via a scoped \texttt{unittest.mock.patch} redirecting deprecated \texttt{torch.symeig} to \texttt{torch.linalg.eigh(..., UPLO="U")}.
+
+\section{Results and Analysis}
+
+\subsection{Stratified Cohort Recovery and Amino-Acid Diversity}
+Table~\ref{tab:cohort_results} and Fig.~\ref{fig:fig2_cath} report sequence recovery across both complete Gene3D validation and test cohorts stratified by CATH structural class and sequence length bin. On the validation shard ($n=1{,}283$), the verified \texttt{Net} reproduces Strokach et al.'s $27.29\%$ benchmark ($27.2869\%$ domain mean, $27.4440\%$ pooled, $49{,}113/178{,}957$ residues, $95\%$ family-cluster CI $[25.79\%, 28.78\%]$). On the unseen test shard ($n=1{,}420$), \texttt{Net} achieves $26.5723\%$ mean ($26.8531\%$ pooled, $53{,}608/199{,}634$, $95\%$ CI $[24.96\%, 28.17\%]$). Both substantially exceed the trivial majority-class Always-\texttt{L} baseline ($9.1777\%$ validation, $9.0641\%$ test).
+
+\begin{table*}[t]
+\centering
+\caption{Stratified One-Shot Sequence Recovery (\%) on Held-Out Gene3D Validation ($n=1{,}283$) and Test ($n=1{,}420$) Shards}
+\label{tab:cohort_results}
+\scriptsize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}llrrcc@{}}
+\toprule
+\textbf{Shard / Subset} & \textbf{CATH Class / Cohort} & \textbf{Domains ($n$)} & \textbf{Families} & \textbf{Published \texttt{Net} (95\% CI)} & \textbf{Always-\texttt{L} Baseline (95\% CI)} \\
+\midrule
+Validation & Overall ($178{,}957$ res.) & $1{,}283$ & $138$ & \textbf{27.29} {\tiny[25.79, 28.78]} & 9.18 {\tiny[8.75, 9.62]} \\
+Validation & Mainly~$\alpha$ (Class 1) & $427$ & $45$ & 26.93 {\tiny[23.92, 29.75]} & 10.45 {\tiny[9.76, 11.17]} \\
+Validation & Mainly~$\beta$ (Class 2) & $225$ & $24$ & 26.64 {\tiny[23.58, 29.58]} & 7.59 {\tiny[6.75, 8.43]} \\
+Validation & $\alpha/\beta$ (Class 3) & $609$ & $66$ & \textbf{27.84} {\tiny[25.74, 29.81]} & 8.95 {\tiny[8.37, 9.53]} \\
+Validation & Few Secondary Structures (Class 4) & $22$ & $3$ & 25.49 {\tiny[18.11, 27.44]} & 7.17 {\tiny[4.09, 9.81]} \\
+\midrule
+Test & Overall ($199{,}634$ res.) & $1{,}420$ & $150$ & \textbf{26.57} {\tiny[24.96, 28.17]} & 9.06 {\tiny[8.59, 9.55]} \\
+Test & Mainly~$\alpha$ (Class 1) & $412$ & $45$ & 27.51 {\tiny[24.46, 30.45]} & 11.02 {\tiny[10.06, 11.98]} \\
+Test & Mainly~$\beta$ (Class 2) & $299$ & $31$ & 23.66 {\tiny[20.28, 26.98]} & 7.81 {\tiny[7.01, 8.59]} \\
+Test & $\alpha/\beta$ (Class 3) & $631$ & $66$ & \textbf{28.37} {\tiny[26.18, 30.51]} & 8.69 {\tiny[8.14, 9.25]} \\
+Test & Few Secondary Structures (Class 4) & $78$ & $8$ & \textbf{18.30} {\tiny[12.86, 23.24]} & 6.59 {\tiny[4.71, 8.35]} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.68\textwidth]{fig2_cath_length_recovery.png}
+\caption{Stratified one-shot recovery across Gene3D validation ($n=1{,}283$) and test ($n=1{,}420$) shards by CATH structural class and chain length bin, with $10{,}000$-replicate Gene3D family-cluster bootstrap $95\%$ CIs. Published \texttt{Net} exhibits strong performance on $\alpha/\beta$ ($28.37\%$ test) and Mainly~$\alpha$ ($27.51\%$) folds, but drops sharply to $18.30\%$ on domains with few secondary structures ($n=78$, $8$ superfamilies).}
+\label{fig:fig2_cath}
+\end{figure*}
+
+Stratification reveals clear structural dependence that aggregate accuracy obscures. Published \texttt{Net} performs strongest on $\alpha/\beta$ ($27.84\%$ validation; $28.37\%$ test) and Mainly~$\alpha$ folds ($26.93\%$; $27.51\%$), moderates on Mainly~$\beta$ ($26.64\%$; $23.66\%$), and drops sharply to $18.30\%$ on test domains with few secondary structures ($n=78$ across $8$ superfamilies, CI $[12.86\%, 23.24\%]$) where packed hydrophobic cores and dense inter-residue contacts are scarce. Across length bins, recovery peaks for medium-length domains ($150\text{--}249$ residues: $28.48\%$ validation, $30.36\%$ test) and dips on short peptides ($<80$ residues: $24.71\%$ validation, $22.49\%$ test) and longer chains ($\ge 250$ residues: $23.14\%$ test).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.68\textwidth]{fig3_aa_distribution.png}
+\caption{Predicted vs.\ native amino-acid frequency profile across all $178{,}957$ validation and $199{,}634$ test positions under full masking. The deployed \texttt{Net} activates all $20$ standard amino acids across both shards in proportions closely tracking native fold biochemistry, with modest preference toward high-contact hydrophobic (\texttt{L}, \texttt{A}, \texttt{V}) and charged/turn (\texttt{E}, \texttt{G}) residues.}
+\label{fig:fig3_aa}
+\end{figure*}
+
+Fig.~\ref{fig:fig3_aa} audits the top-1 prediction histogram across all $178{,}957$ validation and $199{,}634$ test sites: all $20$ canonical amino acids remain active on both shards, led by \texttt{L} ($19.71\%$ val / $19.57\%$ test), \texttt{A} ($10.33\%$ / $11.00\%$), \texttt{E} ($10.04\%$ / $9.26\%$), and \texttt{G} ($9.61\%$ / $10.12\%$), while preserving rare residues down to \texttt{M} ($0.50\%$ / $0.52\%$) and \texttt{W} ($0.64\%$ / $0.58\%$).
+
+\subsection{CPU Latency Scaling, TorchScript Parity, and Mutation Speedup}
+Table~\ref{tab:serving_bench} and Fig.~\ref{fig:fig4_latency} summarize runtime efficiency across seven canonical structural folds ranging from $36$ (\texttt{1VII}) to $583$ residues (\texttt{1N5U}) alongside $30$-mutation per-fold parity tests. Eliminating \texttt{torch\_geometric} via TorchScript \texttt{workspace.pt} preserves bit-exact prediction parity while slightly improving CPU inference latency over eager PyG execution: $7.49\text{ ms}$ vs.\ $8.15\text{ ms}$ ($1.09\times$) on \texttt{1VII}, $13.08\text{ ms}$ vs.\ $13.46\text{ ms}$ ($1.03\times$) on \texttt{1CRN}, and $26.07\text{ ms}$ vs.\ $28.38\text{ ms}$ ($1.09\times$) on \texttt{1UBQ}.
+
+\begin{table*}[t]
+\centering
+\caption{7-Fold CPU Latency Scaling, One-Shot vs.\ Incremental Decoding, and Dual-Mode Mutation Fidelity}
+\label{tab:serving_bench}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrcccccc@{}}
+\toprule
+\textbf{Fold (PDB)} & \textbf{Len $L$} & \textbf{Contacts} & \textbf{1-Shot (ms / Rec.)} & \textbf{Incr.\ (ms / Rec.)} & \textbf{TS vs.\ Eager (ms)} & \textbf{Mut.\ $r$ / $\rho$ ($n=30$)} & \textbf{Sign Agree} & \textbf{Mut.\ Speedup (\texttt{site}/\texttt{full})} \\
+\midrule
+\texttt{1VII} (Villin) & $36$ & $460$ & $5.3\text{ ms}$ / $38.9\%$ & $214.3\text{ ms}$ / $33.3\%$ & $7.49$ vs.\ $8.15$ ($1.09\times$) & $0.960$ / $0.959$ & $93.3\%$ & $7.0$ vs.\ $292.2\text{ ms}$ (\textbf{41.4$\times$}) \\
+\texttt{1CRN} (Crambin) & $46$ & $689$ & $8.5\text{ ms}$ / $28.3\%$ & $406.3\text{ ms}$ / $32.6\%$ & $13.08$ vs.\ $13.46$ ($1.03\times$) & $0.984$ / $0.986$ & $90.0\%$ & $10.5$ vs.\ $471.0\text{ ms}$ (\textbf{44.9$\times$}) \\
+\texttt{1UBQ} (Ubiquitin) & $76$ & $1{,}421$ & $19.2\text{ ms}$ / $39.5\%$ & $1{,}418.8\text{ ms}$ / $40.8\%$ & $26.07$ vs.\ $28.38$ ($1.09\times$) & $0.981$ / $0.951$ & $93.3\%$ & $22.4$ vs.\ $2{,}097.0\text{ ms}$ (\textbf{93.6$\times$}) \\
+\texttt{4Z8J} (Ala Racemase) & $96$ & $1{,}968$ & $24.5\text{ ms}$ / $42.7\%$ & $3{,}529.8\text{ ms}$ / $47.9\%$ & --- & --- & --- & --- \\
+\texttt{4UNU} (PDZ3) & $109$ & $2{,}342$ & $33.8\text{ ms}$ / $40.4\%$ & $3{,}497.5\text{ ms}$ / $43.1\%$ & --- & --- & --- & --- \\
+\texttt{1OC7} (Immunoglob.) & $364$ & $10{,}519$ & $181.7\text{ ms}$ / $33.2\%$ & --- & --- & --- & --- & --- \\
+\texttt{1N5U} (Albumin) & $583$ & $14{,}714$ & $254.1\text{ ms}$ / $44.6\%$ & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.68\textwidth]{fig4_latency_and_mutation_speedup.png}
+\vspace{-4pt}
+\caption{(a) Sub-second CPU one-shot generation scaling from $5.3\text{ ms}$ (\texttt{1VII}) to $254.1\text{ ms}$ (\texttt{1N5U}) compared with $O(N)$ incremental decoding. (b) Single-pass \texttt{mode="site"} conditional log-odds vs.\ exact leave-one-out \texttt{mode="full"} scores across $30$ sampled mutations per fold, preserving Pearson $r=0.960\text{--}0.984$, Spearman $\rho=0.951\text{--}0.986$, and $90.0\%\text{--}93.3\%$ sign agreement at $41.4\times\text{--}93.6\times$ speedup.}
+\label{fig:fig4_latency}
+\end{figure*}
+
+Across the seven folds in the $2\text{-thread}$ serving environment, one-shot CPU latency scales smoothly from $5.3\text{ ms}$ (\texttt{1VII}, $460$ contacts) to $254.1\text{ ms}$ (\texttt{1N5U}, $14{,}714$ contacts) while recovering $28.3\%\text{--}44.6\%$ native residues. Moreover, evaluating $30$ randomly sampled point mutations per protein shows \texttt{mode="site"} correlates strongly with exact \texttt{mode="full"} leave-one-out differences (Eq.~\ref{eq:mut_full}), reaching Pearson $r=0.960$, $0.984$, and $0.981$ (Spearman $\rho=0.959$, $0.986$, and $0.951$) with $93.3\%$, $90.0\%$, and $93.3\%$ stabilizing/destabilizing sign agreement on \texttt{1VII}, \texttt{1CRN}, and \texttt{1UBQ}, respectively. Crucially, CPU runtime drops from $2{,}097.0\text{ ms}$ to $22.4\text{ ms}$ per substitution on ubiquitin---\textbf{a $93.6\times$ speedup}---making interactive mutational scanning practical on commodity CPUs while preserving \texttt{mode="full"} verification (e.g., \texttt{1UBQ} wild-type score $-1.855$; \texttt{M1A} $-6.180$ in \texttt{site} vs.\ $-0.084$ in \texttt{full}).
+
+\subsection{Template-Free DMPfold2 Validation and Biophysical Analysis}
+Table~\ref{tab:dmpfold} and Fig.~\ref{fig:fig5_dmp} evaluate template-free CPU DMPfold2 structural foldability and confidence across \texttt{1VII} ($36$ res), \texttt{1CRN} ($46$ res), and \texttt{1UBQ} ($76$ res). On ubiquitin, native \texttt{1UBQ} folds to $2.30\,\text{\AA}$ C$_\alpha$ RMSD ($0.753$ confidence), while all five partial-6 redesign candidates (\texttt{1,5-8,76}) achieve $2.48\text{--}2.58\,\text{\AA}$ RMSD ($0.776\text{--}0.797$ confidence). Comparing whole-chain decoding strategies reveals that $O(N)$ incremental decoding consistently improves predicted foldability and confidence over one-shot decoding on both \texttt{1UBQ} ($4.10\,\text{\AA}$ vs.\ $4.88\,\text{\AA}$; confidence $0.796$ vs.\ $0.639$) and \texttt{1VII} ($4.28\,\text{\AA}$ vs.\ $5.49\,\text{\AA}$; confidence $0.540$ vs.\ $0.181$), while simultaneously reducing electrostatic charge clashes per $100$ contacts on \texttt{1UBQ} ($3.87$ vs.\ $7.74$), \texttt{1CRN} ($0.73$ vs.\ $12.19$), \texttt{4Z8J} ($1.17$ vs.\ $1.88$), and \texttt{4UNU} ($0.26$ vs.\ $1.15$), and preserving strong hydrophobic core-packing correlation on \texttt{1UBQ} ($r=0.623$ vs.\ $0.427$ native). Conversely, native crambin (\texttt{1CRN}) exhibits high single-sequence RMSD ($9.89\,\text{\AA}$, confidence $0.169$) because \texttt{1crn.pdb} is stabilized by three covalent \texttt{SSBOND} disulfide bridges (\texttt{Cys3--40}, \texttt{Cys4--32}, \texttt{Cys16--26}) omitted by MSA-free distance geometry.
+
+\begin{table}[t]
+\centering
+\caption{Template-Free CPU DMPfold2 C$_\alpha$ RMSD ($\text{\AA}$) and Mean Confidence Across Three Protein Folds}
+\label{tab:dmpfold}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Design Protocol} & \textbf{1VII ($36$ res)} & \textbf{1CRN ($46$ res)*} & \textbf{1UBQ ($76$ res)} & \textbf{1UBQ Clash} \\
+\midrule
+Native WT Control & $2.57$ (0.473) & $9.89$ (0.169) & $2.30$ (0.753) & $3.59$ / 100 \\
+Partial-6 Beam (Rank 1) & $4.54$ (0.291) & $4.80$ (0.365) & $2.49$ (0.776--0.797) & --- \\
+Whole-Chain 1-Shot & $5.49$ (0.181) & $4.32$ (0.454) & $4.88$ (0.639) & $7.74$ / 100 \\
+Whole-Chain Incremental & \textbf{4.28} (0.540) & $5.25$ (0.485) & \textbf{4.10} (0.796) & \textbf{3.87} / 100 \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\parbox{\columnwidth}{\tiny *Native \texttt{1CRN} contains 3 covalent disulfide bonds (\texttt{3--40}, \texttt{4--32}, \texttt{16--26}); \texttt{1UBQ} Rank 1--5 RMSDs span $2.48\text{--}2.58\,\text{\AA}$.}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.68\textwidth]{fig5_multifold_dmpfold2.png}
+\vspace{-4pt}
+\caption{(a) Multi-fold template-free CPU DMPfold2 C$_\alpha$ RMSD ($\text{\AA}$, lower=better) comparing native controls, $6$-position beam redesigns, incremental whole-chain designs, and one-shot whole-chain designs across \texttt{1VII}, \texttt{1CRN}, and \texttt{1UBQ}. (b) Corresponding DMPfold2 mean folding confidence ($0\text{--}1$, higher=better), showing incremental decoding consistently yields higher structural confidence than single-pass one-shot decoding.}
+\label{fig:fig5_dmp}
+\end{figure*}
+
+\section{Discussion}
+
+\subsection{Mechanistic Interpretation of Findings}
+Our empirical evaluation establishes three actionable conclusions for inverse protein-design deployment and benchmarking. First, decoupling graph preprocessing (Biotite + \texttt{cKDTree}) from frozen TorchScript tensor execution preserves bit-exact parity with Strokach et al.'s reference checkpoint while removing heavyweight PyG build dependencies and accelerating CPU latency ($1.03\times\text{--}1.09\times$ over eager PyG). Bounding uploaded coordinate deviations strictly by rigid superposition ($\Delta = 2.5\,\text{\AA}$) yields an exact mathematical invariant (Eq.~\ref{eq:triangle}) reducing conformer contact updates to vectorized \texttt{np.minimum.at} reductions without $O(N^2)$ neighbor searches.
+
+Second, comparing \texttt{mode="site"} against STAR Methods \texttt{e2} leave-one-out differences demonstrates that first-order conditional log-odds capture $90\%\text{--}93\%$ of mutation effect directionality ($r \ge 0.96$) at nearly two orders of magnitude lower cost ($93.6\times$ on \texttt{1UBQ}). Intuitively, single-residue substitutions rarely shift conditional distributions across distant $75$-residue sites sufficiently to invert global log-probability ordering, making \texttt{site} mode ideal for interactive scanning while retaining \texttt{full} mode for final verification.
+
+Third, our stratified cohort audit and multi-fold structural benchmarks clarify both strengths and boundary conditions of non-autoregressive CSP GNNs. Across $2{,}703$ held-out domains ($1{,}283$ validation, $1{,}420$ test), \texttt{Net} maintains active predictions across all $20$ amino acids and strong recovery on packed $\alpha/\beta$ ($28.37\%$ test) and Mainly~$\alpha$ ($27.51\%$) architectures, but degrades sharply to $18.30\%$ on Class~4 domains lacking regular secondary-structure contacts. On whole-chain generation, $O(N)$ incremental decoding mitigates inter-site charge incompatibility by fixing confident core interactions before peripheral loops ($3.87$ vs.\ $7.74$ clashes per $100$ contacts on \texttt{1UBQ}, lowering DMPfold2 RMSD by $0.78\,\text{\AA}$ and raising confidence from $0.639$ to $0.796$).
+
+\subsection{Limitations and Planned Future Work}
+Several limitations warrant candid acknowledgment:
+\begin{enumerate}
+    \item \textbf{Upload Design Scoping:} Consistent with Section~III-B, while arbitrary uploaded PDB/mmCIF structures are parsed, annotated, and inspected in 3D, generative sequence design remains intentionally gated to verified reference folds matching strict superposition tolerances ($<2.5\,\text{\AA}$ UB; $<0.005\,\text{\AA}$ \texttt{1CRN}/\texttt{1VII}) to prevent uncalibrated out-of-distribution scoring. Enabling validated arbitrary-backbone generation via unified \texttt{reference\_graph()} construction is a priority extension.
+    \item \textbf{Heavy-Atom Contact Leakage and Beam Independence:} Under full masking, ProteinSolver receives minimum inter-residue distances computed over native heavy atoms including side chains, which can encode residue-volume priors compared with strict backbone-only models such as ProteinMPNN \cite{dauparas2022proteinmpnn}. Likewise, $O(1)$-pass prefix beam ranking assumes conditional independence across simultaneously masked positions.
+    \item \textbf{Single-Sequence Folding Constraints:} Template-free CPU DMPfold2 omits explicit covalent disulfide restraints and co-evolutionary MSAs, yielding $9.89\,\text{\AA}$ even on native \texttt{1CRN}. Future validation will pair multi-seed MSA-free checks with modern lightweight confidence metrics across larger test panels.
+\end{enumerate}
+
+\section{Conclusion}
+
+We presented \textbf{Structure Studio}, a reproducible CPU deployment workbench, fast mutational scorer, multi-fold validator, and stratified audit framework extending ProteinSolver \cite{strokach2020proteinsolver}. Freezing the published $567{,}060$-parameter network into a $3.62\text{ MB}$ TorchScript bundle coupled with triangle-inequality $17.001\,\text{\AA}$ contact updates achieves $5.3\text{--}254.1\text{ ms}$ CPU design latency and $41.4\times\text{--}93.6\times$ mutation scoring speedups ($r=0.960\text{--}0.984$) with zero \texttt{torch\_geometric} runtime overhead. Gene3D cluster-bootstrapped audits confirm $27.29\%$ validation ($n=1{,}283$) and $26.57\%$ test ($n=1{,}420$) recovery across all $20$ active amino acids while uncovering architectural vulnerability on sparse domains ($18.30\%$ on Class~4 folds). Finally, template-free multi-fold DMPfold2 checks and biophysical scoring verify that incremental decoding reduces electrostatic clashes ($3.87$ vs.\ $7.74$ per $100$ contacts) and improves structural confidence ($0.796$ vs.\ $0.639$) and RMSD ($4.10\,\text{\AA}$ vs.\ $4.88\,\text{\AA}$) on ubiquitin, motivating future extensions to validated arbitrary-backbone generation.
+
+\renewcommand{\IEEEbibitemsep}{0pt plus 0.5pt}
+\IEEEtriggeratref{21}
+{\footnotesize\sloppy\emergencystretch=1.5em
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+}
+
+\end{document}

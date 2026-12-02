@@ -1,0 +1,11 @@
+# Python 3.11. Install the CPU edition of torch first as described in README.md.
+torch==2.14.1
+numpy==2.4.6
+scipy==1.17.1
+pyyaml==6.0.3
+tqdm==4.70.1
+biotite==1.6.0
+requests==2.34.2
+fastapi==0.142.2
+uvicorn==0.54.0
+httpx==0.28.1

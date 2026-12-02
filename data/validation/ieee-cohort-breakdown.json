@@ -1,0 +1,490 @@
+{
+  "validation_sha256": "082a87137ee3d058c7ca6af594d6b96129ee437106f7522712988b3d2343531e",
+  "test_sha256": "807610f5f254c98001906ffe683c25a222e35844d05ccc7b4445c43d49e17529",
+  "weights_sha256": "1e8272f05ec19041394568c949bbdbf012ee72c1595be7157c4bb0324d0b5727",
+  "reference_code_sha256": "b0c64a95ca43f46a05202579badd551d0ca62817cf524115b400ed9ef818b359",
+  "validation_excluded": 48,
+  "test_excluded": 41,
+  "validation": {
+    "overall": {
+      "n_proteins": 1283,
+      "n_families": 138,
+      "total_residues": 178957,
+      "metrics": {
+        "reference": {
+          "mean_per_sequence": 0.2728685383656129,
+          "pooled": 0.27444022865828105,
+          "correct": 49113,
+          "ci95_low": 0.25794895944695145,
+          "ci95_high": 0.28776155246709584
+        },
+        "always_l": {
+          "mean_per_sequence": 0.09177672865814719,
+          "pooled": 0.09162536251725274,
+          "correct": 16397,
+          "ci95_low": 0.0874753723326525,
+          "ci95_high": 0.09622592806647456
+        }
+      }
+    },
+    "by_cath_class": {
+      "Mainly Alpha": {
+        "n_proteins": 427,
+        "n_families": 45,
+        "total_residues": 53715,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.2693261064043536,
+            "pooled": 0.26893791305966674,
+            "correct": 14446,
+            "ci95_low": 0.2392393934516371,
+            "ci95_high": 0.29751226496776817
+          },
+          "always_l": {
+            "mean_per_sequence": 0.10446468429938421,
+            "pooled": 0.1041422321511682,
+            "correct": 5594,
+            "ci95_low": 0.09764930637873241,
+            "ci95_high": 0.11168345364912424
+          }
+        }
+      },
+      "Mainly Beta": {
+        "n_proteins": 225,
+        "n_families": 24,
+        "total_residues": 31783,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.26636515513852704,
+            "pooled": 0.2676902746751408,
+            "correct": 8508,
+            "ci95_low": 0.23576950392523635,
+            "ci95_high": 0.29576106210361275
+          },
+          "always_l": {
+            "mean_per_sequence": 0.075938541635916,
+            "pooled": 0.07522889595066545,
+            "correct": 2391,
+            "ci95_low": 0.06751619791107336,
+            "ci95_high": 0.08426794440791247
+          }
+        }
+      },
+      "Alpha Beta": {
+        "n_proteins": 609,
+        "n_families": 66,
+        "total_residues": 91795,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.27840357832266177,
+            "pooled": 0.2803093850427583,
+            "correct": 25731,
+            "ci95_low": 0.2574328503686111,
+            "ci95_high": 0.29808468334574495
+          },
+          "always_l": {
+            "mean_per_sequence": 0.08945622198386367,
+            "pooled": 0.0903317174138025,
+            "correct": 8292,
+            "ci95_low": 0.08369682898951344,
+            "ci95_high": 0.09531291610826087
+          }
+        }
+      },
+      "Few Secondary Structures": {
+        "n_proteins": 22,
+        "n_families": 3,
+        "total_residues": 1664,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.2549158265342211,
+            "pooled": 0.25721153846153844,
+            "correct": 428,
+            "ci95_low": 0.18110973993326937,
+            "ci95_high": 0.27443124692427007
+          },
+          "always_l": {
+            "mean_per_sequence": 0.07173234619598269,
+            "pooled": 0.07211538461538461,
+            "correct": 120,
+            "ci95_low": 0.04092710373005145,
+            "ci95_high": 0.09812764664332595
+          }
+        }
+      }
+    },
+    "by_length_bin": {
+      "<80": {
+        "n_proteins": 259,
+        "n_families": 66,
+        "total_residues": 18536,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.24714208455739792,
+            "pooled": 0.24514458351316357,
+            "correct": 4544,
+            "ci95_low": 0.21540703312242732,
+            "ci95_high": 0.2763544486298512
+          },
+          "always_l": {
+            "mean_per_sequence": 0.08789316015779342,
+            "pooled": 0.0880448856279672,
+            "correct": 1632,
+            "ci95_low": 0.07778280814441803,
+            "ci95_high": 0.09850206741037362
+          }
+        }
+      },
+      "80-149": {
+        "n_proteins": 603,
+        "n_families": 107,
+        "total_residues": 64752,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.27726566413020676,
+            "pooled": 0.27792191746973066,
+            "correct": 17996,
+            "ci95_low": 0.25696661791127035,
+            "ci95_high": 0.2970404028429863
+          },
+          "always_l": {
+            "mean_per_sequence": 0.09306011194776943,
+            "pooled": 0.09205893254262416,
+            "correct": 5961,
+            "ci95_low": 0.08694880573332167,
+            "ci95_high": 0.09930508491373799
+          }
+        }
+      },
+      "150-249": {
+        "n_proteins": 306,
+        "n_families": 63,
+        "total_residues": 59649,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.28480647116877345,
+            "pooled": 0.2852017636506899,
+            "correct": 17012,
+            "ci95_low": 0.25880468635209564,
+            "ci95_high": 0.30898141341450114
+          },
+          "always_l": {
+            "mean_per_sequence": 0.09243919473211475,
+            "pooled": 0.09269224966051401,
+            "correct": 5529,
+            "ci95_low": 0.08546773263480716,
+            "ci95_high": 0.09943535378673969
+          }
+        }
+      },
+      ">=250": {
+        "n_proteins": 115,
+        "n_families": 22,
+        "total_residues": 36020,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.2759874710830956,
+            "pooled": 0.26543586896168797,
+            "correct": 9561,
+            "ci95_low": 0.22300237139575482,
+            "ci95_high": 0.3270310989726582
+          },
+          "always_l": {
+            "mean_per_sequence": 0.0920310721304532,
+            "pooled": 0.09092171016102166,
+            "correct": 3275,
+            "ci95_low": 0.08514547276965881,
+            "ci95_high": 0.09971991510160502
+          }
+        }
+      }
+    }
+  },
+  "test": {
+    "overall": {
+      "n_proteins": 1420,
+      "n_families": 150,
+      "total_residues": 199634,
+      "metrics": {
+        "reference": {
+          "mean_per_sequence": 0.26572328322385486,
+          "pooled": 0.26853141248484724,
+          "correct": 53608,
+          "ci95_low": 0.2496300788247416,
+          "ci95_high": 0.2817069198082936
+        },
+        "always_l": {
+          "mean_per_sequence": 0.09064128446151268,
+          "pooled": 0.09231894366691044,
+          "correct": 18430,
+          "ci95_low": 0.08592231651384995,
+          "ci95_high": 0.09550746491332669
+        }
+      }
+    },
+    "by_cath_class": {
+      "Mainly Alpha": {
+        "n_proteins": 412,
+        "n_families": 45,
+        "total_residues": 53441,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.275053073247542,
+            "pooled": 0.2792238169195936,
+            "correct": 14922,
+            "ci95_low": 0.2446305040154939,
+            "ci95_high": 0.3044571040198333
+          },
+          "always_l": {
+            "mean_per_sequence": 0.11018446003081325,
+            "pooled": 0.11298441271682791,
+            "correct": 6038,
+            "ci95_low": 0.10062618757503781,
+            "ci95_high": 0.11984401106541372
+          }
+        }
+      },
+      "Mainly Beta": {
+        "n_proteins": 299,
+        "n_families": 31,
+        "total_residues": 44645,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.23656950246680067,
+            "pooled": 0.23474073244484264,
+            "correct": 10480,
+            "ci95_low": 0.20281183291050445,
+            "ci95_high": 0.2697719438884327
+          },
+          "always_l": {
+            "mean_per_sequence": 0.07805807355342995,
+            "pooled": 0.07911300257587636,
+            "correct": 3532,
+            "ci95_low": 0.07007007834497535,
+            "ci95_high": 0.08585029458282473
+          }
+        }
+      },
+      "Alpha Beta": {
+        "n_proteins": 631,
+        "n_families": 66,
+        "total_residues": 95519,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.2836690900660024,
+            "pooled": 0.283451459918969,
+            "correct": 27075,
+            "ci95_low": 0.26182502080201947,
+            "ci95_high": 0.30506318508238633
+          },
+          "always_l": {
+            "mean_per_sequence": 0.08690343792512278,
+            "pooled": 0.08854782818078079,
+            "correct": 8458,
+            "ci95_low": 0.08135051953349681,
+            "ci95_high": 0.09251321151533301
+          }
+        }
+      },
+      "Few Secondary Structures": {
+        "n_proteins": 78,
+        "n_families": 8,
+        "total_residues": 6029,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.18302203757263968,
+            "pooled": 0.1875932990545696,
+            "correct": 1131,
+            "ci95_low": 0.12859216742388535,
+            "ci95_high": 0.2323611349235657
+          },
+          "always_l": {
+            "mean_per_sequence": 0.06588709076185505,
+            "pooled": 0.06667772433239343,
+            "correct": 402,
+            "ci95_low": 0.04707357632720941,
+            "ci95_high": 0.08347955521930421
+          }
+        }
+      }
+    },
+    "by_length_bin": {
+      "<80": {
+        "n_proteins": 224,
+        "n_families": 67,
+        "total_residues": 15791,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.22493832715532225,
+            "pooled": 0.22512823760369832,
+            "correct": 3555,
+            "ci95_low": 0.18342398011155903,
+            "ci95_high": 0.2664817666005645
+          },
+          "always_l": {
+            "mean_per_sequence": 0.08059625580816183,
+            "pooled": 0.08023557722753467,
+            "correct": 1267,
+            "ci95_low": 0.06767045429770444,
+            "ci95_high": 0.0946390454964947
+          }
+        }
+      },
+      "80-149": {
+        "n_proteins": 702,
+        "n_families": 114,
+        "total_residues": 75375,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.26464728683683103,
+            "pooled": 0.264318407960199,
+            "correct": 19923,
+            "ci95_low": 0.24530184775691982,
+            "ci95_high": 0.2829549884394983
+          },
+          "always_l": {
+            "mean_per_sequence": 0.09031365187939455,
+            "pooled": 0.09033499170812603,
+            "correct": 6809,
+            "ci95_low": 0.08444406097066029,
+            "ci95_high": 0.09645354275003165
+          }
+        }
+      },
+      "150-249": {
+        "n_proteins": 372,
+        "n_families": 70,
+        "total_residues": 70538,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.303577517957069,
+            "pooled": 0.3022342567126939,
+            "correct": 21319,
+            "ci95_low": 0.27191866933318953,
+            "ci95_high": 0.3324767704746772
+          },
+          "always_l": {
+            "mean_per_sequence": 0.09625731076497447,
+            "pooled": 0.09635940911281862,
+            "correct": 6797,
+            "ci95_low": 0.09020267088942473,
+            "ci95_high": 0.1021941232784848
+          }
+        }
+      },
+      ">=250": {
+        "n_proteins": 122,
+        "n_families": 24,
+        "total_residues": 37930,
+        "metrics": {
+          "reference": {
+            "mean_per_sequence": 0.23137413816063063,
+            "pooled": 0.2322963353546006,
+            "correct": 8811,
+            "ci95_low": 0.17926931180062475,
+            "ci95_high": 0.27939534008813477
+          },
+          "always_l": {
+            "mean_per_sequence": 0.0938455689378203,
+            "pooled": 0.09377801212760348,
+            "correct": 3557,
+            "ci95_low": 0.07857461726086182,
+            "ci95_high": 0.11198296952944463
+          }
+        }
+      }
+    }
+  },
+  "validation_histograms": {
+    "reference": {
+      "A": 18479,
+      "C": 1327,
+      "D": 10068,
+      "E": 17968,
+      "F": 6026,
+      "G": 17190,
+      "H": 1314,
+      "I": 4340,
+      "K": 7160,
+      "L": 35280,
+      "M": 893,
+      "N": 3310,
+      "P": 11485,
+      "Q": 1230,
+      "R": 8457,
+      "S": 7525,
+      "T": 7800,
+      "V": 13506,
+      "W": 1137,
+      "Y": 4462
+    },
+    "native": {
+      "A": 14061,
+      "C": 2802,
+      "D": 10180,
+      "E": 12170,
+      "F": 7322,
+      "G": 13187,
+      "H": 4355,
+      "I": 10009,
+      "K": 10026,
+      "L": 16397,
+      "M": 4045,
+      "N": 7576,
+      "P": 8638,
+      "Q": 6918,
+      "R": 9926,
+      "S": 10541,
+      "T": 9943,
+      "V": 12059,
+      "W": 2519,
+      "Y": 6283
+    }
+  },
+  "test_histograms": {
+    "reference": {
+      "A": 21958,
+      "C": 1078,
+      "D": 11247,
+      "E": 18481,
+      "F": 6456,
+      "G": 20203,
+      "H": 1465,
+      "I": 4831,
+      "K": 8197,
+      "L": 39065,
+      "M": 1048,
+      "N": 3717,
+      "P": 12544,
+      "Q": 1323,
+      "R": 9398,
+      "S": 8389,
+      "T": 8677,
+      "V": 15673,
+      "W": 1157,
+      "Y": 4727
+    },
+    "native": {
+      "A": 17063,
+      "C": 2589,
+      "D": 11831,
+      "E": 13041,
+      "F": 7850,
+      "G": 14898,
+      "H": 4530,
+      "I": 10930,
+      "K": 11364,
+      "L": 18430,
+      "M": 4438,
+      "N": 8535,
+      "P": 8937,
+      "Q": 7837,
+      "R": 10630,
+      "S": 11825,
+      "T": 10874,
+      "V": 14603,
+      "W": 2716,
+      "Y": 6713
+    }
+  }
+}

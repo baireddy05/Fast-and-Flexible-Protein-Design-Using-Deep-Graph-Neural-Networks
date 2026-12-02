@@ -1,0 +1,20 @@
+services:
+  studio:
+    build: .
+    restart: unless-stopped
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${SITE_ADDRESS:-:80}", "--to", "studio:8000"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      studio:
+        condition: service_healthy
+volumes:
+  caddy_data:
+  caddy_config:

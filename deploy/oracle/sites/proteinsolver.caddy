@@ -1,0 +1,3 @@
+proteinsolver.duckdns.org {
+	reverse_proxy studio:8000
+}

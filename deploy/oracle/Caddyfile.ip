@@ -1,0 +1,14 @@
+{
+	default_sni {$STUDIO_PUBLIC_IP}
+}
+
+{$STUDIO_PUBLIC_IP} {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	reverse_proxy studio:8000
+}
+
+import /etc/caddy/sites/*.caddy

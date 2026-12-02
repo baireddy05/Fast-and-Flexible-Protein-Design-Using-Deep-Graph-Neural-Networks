@@ -1,0 +1,73 @@
+{
+  "pdb": "1ubq",
+  "chain": "A",
+  "target_sha256": "d0c59461a71ad274f796afce2ef12b46b7c775496d7f3106c81a1a57bee7fb64",
+  "design_weights_sha256": "1e8272f05ec19041394568c949bbdbf012ee72c1595be7157c4bb0324d0b5727",
+  "positions": [
+    1,
+    5,
+    6,
+    7,
+    8,
+    76
+  ],
+  "target_length": 76,
+  "predictor": "DMPfold2",
+  "commit": "442049be01b7814f4e97b680128601c89f7770b0",
+  "weight_sha256": [
+    "d90d87fc4f3fd05f8357cdceff4359deb77de8a212033ce406c30e02dfb8eff1",
+    "a4e4763a97113281b59ebc0ff5868f2bb2d48d5379d36027a79a7380333aee47"
+  ],
+  "inputs": "one sequence per run, no homologs or template",
+  "iterations": 10,
+  "minimization_steps": 100,
+  "seed": 42,
+  "cpu_threads": 4,
+  "torch": "2.14.1+cpu",
+  "numpy": "2.4.6",
+  "results": [
+    {
+      "label": "native",
+      "sequence": "MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG",
+      "aligned_residues": 76,
+      "ca_rmsd_angstrom": 2.299633330592564,
+      "mean_folding_confidence": 0.7532296776771545
+    },
+    {
+      "label": "rank-1",
+      "sequence": "MQIFVTDATGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGK",
+      "aligned_residues": 76,
+      "ca_rmsd_angstrom": 2.486940601098016,
+      "mean_folding_confidence": 0.7974819540977478
+    },
+    {
+      "label": "rank-2",
+      "sequence": "MQIFVTDPTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGK",
+      "aligned_residues": 76,
+      "ca_rmsd_angstrom": 2.563855165373795,
+      "mean_folding_confidence": 0.7762786746025085
+    },
+    {
+      "label": "rank-3",
+      "sequence": "MQIFVTDATGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGE",
+      "aligned_residues": 76,
+      "ca_rmsd_angstrom": 2.527246038900053,
+      "mean_folding_confidence": 0.7853900790214539
+    },
+    {
+      "label": "rank-4",
+      "sequence": "MQIFVTDSTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGK",
+      "aligned_residues": 76,
+      "ca_rmsd_angstrom": 2.4837856951813424,
+      "mean_folding_confidence": 0.7779704332351685
+    },
+    {
+      "label": "rank-5",
+      "sequence": "MQIFVTDATGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGS",
+      "aligned_residues": 76,
+      "ca_rmsd_angstrom": 2.5774397875562025,
+      "mean_folding_confidence": 0.7918715476989746
+    }
+  ],
+  "coordinates_sha256": "3349b348f2953c0f7d40d037106b62790a58a2f6d1f92d93d8658e7b612a74a0"
+}
