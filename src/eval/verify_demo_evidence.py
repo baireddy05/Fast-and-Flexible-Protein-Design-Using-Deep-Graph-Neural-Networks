@@ -25,9 +25,8 @@ def main():
     recovery = val_ref["mean_per_sequence"]
     correct = val_ref["correct"]
     residues = val_overall["total_residues"]
-    for name in ("index.html", "evidence.html"):
-        page = (frontend / name).read_text(encoding="utf-8")
-        assert f"{recovery:.2%}" in page and f"{n_proteins:,} validation proteins" in page
+    evidence_page = (frontend / "evidence.html").read_text(encoding="utf-8")
+    assert f"{recovery:.2%}" in evidence_page and f"{n_proteins:,} validation proteins" in evidence_page
     assert digest(ROOT / "docs/ProteinSolver-source.txt") == cohort["reference_code_sha256"]
     print(f"Recovery: {recovery:.2%} mean across {n_proteins:,} proteins. Pooled: {correct:,}/{residues:,}.")
 

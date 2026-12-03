@@ -5,7 +5,7 @@ MILESTONE-2 VIDEO SCRIPT (MEMBER 3)
 Speaker:       K. Divyansh (Dept. of CSE (AI&ML), KMCE)
 Email:         kavalidivyansh@gmail.com
 Topic:         Interactive 3D Visualization & Fast mode="site" Mutation Scoring
-Target Time:   ~7:10 (strictly within 6-8 minutes max)
+Target Time:   ~7:05 (strictly within 6-8 minutes)
 
 --------------------------------------------------------------------------------
 PRE-RECORDING SETUP
@@ -13,65 +13,71 @@ PRE-RECORDING SETUP
 Terminal 1 (keep running):
   .\venv311\Scripts\python.exe -m uvicorn src.serve.app:app --host 127.0.0.1 --port 8013
 
-Browser & VS Code ready:
-  - http://127.0.0.1:8013/
-  - http://127.0.0.1:8013/workspace/reference.html
-  - src/generate/score.py, src/serve/frontend/ribbon-viewer.js, backbone-viewer.js, app.js, results.js
+Browser tabs ready (local demo; live mirror also at https://proteinsolver.duckdns.org/):
+  1. http://127.0.0.1:8013/
+  2. http://127.0.0.1:8013/workspace/reference.html
+
+VS Code tabs ready:
+  - src/serve/app.py (mutate, sequence_score)
+  - src/generate/score.py (per_residue_logprob, score_sequence, score_mutation_site)
+  - src/serve/frontend/ribbon-viewer.js, backbone-viewer.js, app.js, results.js
   - paper/figures/fig4_latency_and_mutation_speedup.png
-  - paper/structure_studio_ieee.pdf (Page 4 Fig. 1; Page 7 Table III)
+  - paper/structure_studio_ieee.pdf (Page 4 Fig. 1; Page 5 Eqs. 6-8; Page 7 Table III & Fig. 4)
 
---------------------------------------------------------------------------------
+================================================================================
 [0:00 - 0:45] INTRODUCTION & PROBLEM FRAMING
---------------------------------------------------------------------------------
-[SCREEN ACTION]
-Open http://127.0.0.1:8013/ and http://127.0.0.1:8013/workspace/reference.html.
+================================================================================
+[SHOW]
+Open http://127.0.0.1:8013/ and http://127.0.0.1:8013/workspace/reference.html side by side or ready in tabs.
 
-[SPEAK]
-Hello, I am K. Divyansh from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. In this Milestone-2 video for Fast and Flexible Protein Design Using Deep Graph Neural Networks, I will demonstrate our interactive browser visualization pipeline and our fast single-pass mutational compatibility engine.
+[SAY]
+Hello, I am K. Divyansh from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. In this Milestone-2 presentation for Fast and Flexible Protein Design Using Deep Graph Neural Networks, I will demonstrate our interactive browser visualization pipeline and our fast single-pass mutational scoring engine.
 
-In the original Strokach et al. ProteinSolver paper, mutation scoring (defined in STAR Methods e2) evaluates a single amino acid substitution by masking each residue one by one across the entire chain -- requiring L forward passes for the mutant minus L passes for the wild type. On a CPU, scoring even one ubiquitin mutation that way takes over 2 seconds, making interactive scanning impractical. At the same time, web users need real-time 3D visualization that works offline and degrades gracefully even on incomplete PDB chains.
+In Strokach et al.'s ProteinSolver paper, STAR Methods e2 evaluates a single point mutation by masking every residue one by one across both the wild-type and mutant sequences. On a CPU, scoring even one ubiquitin mutation that way takes over 2 seconds, which is far too slow for interactive scanning. At the same time, a browser interface needs responsive 3D visualization that works locally with zero external dependencies and degrades cleanly on incomplete protein chains.
 
---------------------------------------------------------------------------------
+================================================================================
 [0:45 - 3:25] SECTION 1: LIVE IMPLEMENTATION DEMO
---------------------------------------------------------------------------------
-[SCREEN ACTION]
-1. On http://127.0.0.1:8013/, click "Load ubiquitin demo", drag to rotate the 3D ribbon, click + / -, click "Reset view".
-2. Switch to http://127.0.0.1:8013/workspace/reference.html (Reference lab). Show the "Model online" pill (GET /health).
-3. Click "Score a sequence" tab -> "Use the reference sequence" -> "Score sequence". Show -1.855 score and 100.0% reference identity.
-4. Click "Check a substitution" tab -> keep position 1 (M) -> choose "A · Alanine" (M1A) -> click "Check substitution". Point to immediate result (-6.180).
-5. Show src/generate/score.py and src/serve/frontend/ribbon-viewer.js / backbone-viewer.js in VS Code.
+================================================================================
+[SHOW]
+On http://127.0.0.1:8013/, click "Load ubiquitin demo", drag to rotate the 3D ribbon, zoom with + and -, and click "Reset view".
 
-[SPEAK]
-Let us see the frontend and scoring workflow live. On the Design studio page, after loading 1ubi.pdb, I can drag directly on the 3D viewport to rotate the protein, zoom in and out with the + and - buttons or mouse wheel, use keyboard arrow keys for accessibility, and click Reset view to return to the canonical orientation. All rendering runs locally in ES6 JavaScript modules (ribbon-viewer.js) using our bundled 3Dmol.js 3.0.0 library -- zero external CDN calls required. And if an uploaded chain lacks carbonyl oxygens or contains just a single observed residue, structure.js automatically falls back to our custom perspective HTML5 Canvas renderer in backbone-viewer.js.
+[SAY]
+Let us inspect both capabilities live. In Design studio, after loading 1ubi.pdb, I can drag to rotate the 3D ribbon, zoom using the + and - buttons or mouse wheel, rotate via keyboard arrow keys, and click Reset view. All rendering runs in local ES6 JavaScript modules inside ribbon-viewer.js using our bundled 3Dmol.js 3.0.0 library, with zero external CDN requests. And if an uploaded chain has fewer than two residues with both C-alpha and carbonyl oxygen atoms, structure.js falls back automatically to our depth-sorted HTML5 Canvas renderer in backbone-viewer.js, even drawing a single-residue point cleanly.
 
-Switching to the Reference lab, you can see the green Model online badge driven by checkModel() polling /health. First, I select Score a sequence, click Use the reference sequence for Ubiquitin 1UBQ, and hit Score sequence. In src/generate/score.py, score_sequence() executes leave-one-out pseudo-log-likelihood scoring across all 76 positions, returning a wild-type mean score of -1.855 and 100.0% identity.
+[SHOW]
+Switch to http://127.0.0.1:8013/workspace/reference.html. Point to the green "Model online" pill. Click "Score a sequence" -> "Use the reference sequence" -> "Score sequence". Point to "Model score: -1.855" and "Reference identity: 100.0%".
 
-Next, I switch to Check a substitution. Position 1 is Methionine (M), and replacing it with Alanine (M1A) and clicking Check substitution returns -6.180 almost instantaneously. Because app.js sends mode: "site" to POST /mutate, the server performs just a single forward pass with position 1 masked rather than 76 separate passes! Notice the UI clearly explains that a negative change means the model prefers the original methionine over alanine at that site.
+[SAY]
+Switching to Reference lab, the green Model online indicator confirms /health is ready. Under Score a sequence, loading the 1UBQ reference sequence and clicking Score sequence calls POST /score, which runs leave-one-out pseudo-log-likelihood scoring via score_sequence() across all 76 residues and returns a baseline wild-type score of -1.855 at 100.0% identity.
 
---------------------------------------------------------------------------------
+[SHOW]
+Click "Check a substitution". Keep Position = 1 (Methionine M), select "A · Alanine" in "Replace with", and click "Check substitution". Point to "Substitution: M1A" and "Change in model score: -6.180".
+
+[SAY]
+Next, under Check a substitution, replacing Methionine at position 1 with Alanine returns a score change of -6.180 almost instantaneously. Because app.js sends mode: "site" to POST /mutate, the server evaluates position 1 in a single masked forward pass instead of 76 separate passes. As the result note explains, a negative score indicates ProteinSolver prefers the original methionine over alanine at that position.
+
+================================================================================
 [3:25 - 5:00] SECTION 2: MAPPING WITH FINAL ARCHITECTURE
---------------------------------------------------------------------------------
-[SCREEN ACTION]
-Display Fig. 1 in paper/structure_studio_ieee.pdf alongside src/serve/frontend/app.js, results.js, structure.js, and src/generate/score.py.
+================================================================================
+[SHOW]
+Display Figure 1 on Page 4 of paper/structure_studio_ieee.pdf alongside src/serve/frontend/app.js, results.js, src/serve/app.py, and src/generate/score.py in VS Code.
 
-[SPEAK]
-Mapping these features onto Figure 1 of our final architecture: everything the user interacts with lives in the Browser Frontend block on the top-left of the Production CPU Serving Plane, totaling a slim 1.13 MB vanilla ES-module frontend with zero Node or bundler build step.
+[SAY]
+Mapping this workflow onto Figure 1 of our architecture, the entire user interface lives inside the Browser Frontend block on the top left of the CPU Serving Plane. It totals just 1.13 MB across HTML, CSS, vanilla ES6 modules, bundled 3Dmol.js, and static assets, with no Node.js runtime or bundler step.
 
-navigation.js provides shared masthead routing across all three pages, while structure.js manages drag-and-drop uploads and switches between ribbon-viewer.js (3Dmol.js) and backbone-viewer.js (Canvas depth-sorted C-alpha trace). On the Reference lab, app.js unifies all three tasks -- design, score, and change -- through a single requestBody() and runAnalysis() controller that posts JSON payloads to the FastAPI Gateway.
+navigation.js shares the masthead across all three pages. structure.js handles Design studio uploads and switches between ribbon-viewer.js and backbone-viewer.js. On Reference lab, app.js unifies design, scoring, and substitution tasks through requestBody() and runAnalysis(), while results.js formats sequences in ten-letter blocks, highlights redesigned sites, and links 1UBQ candidates to saved DMPfold2 measurements.
 
-When /score or /mutate arrives at src/serve/app.py, it routes directly into src/generate/score.py and the TorchScript Runtime. score_sequence() implements the full O(N) baseline for whole-sequence scoring and mode="full", whereas app.py and score_mutation_site() implement mode="site" conditional log-odds in a single pass. Finally, results.js renders ten-letter grouped sequences with mark highlights on redesigned positions and dynamically matches any 1UBQ candidate sequence against the Evidence Store folding table.
+On the backend in src/serve/app.py, POST /score and POST /mutate with mode="full" convert PAPER_AA indices and call score_sequence() in src/generate/score.py for full O(N) leave-one-out evaluation. By contrast, POST /mutate with default mode="site" runs a single masked forward pass directly inside app.py using PAPER_AA and PAPER_MASK, while score.py also provides score_mutation_site() and score_mutations() for offline Python workflows.
 
---------------------------------------------------------------------------------
-[5:00 - 6:55] SECTION 3: CONTRIBUTIONS & IMPROVEMENTS OVER THE BASE PAPER
---------------------------------------------------------------------------------
-[SCREEN ACTION]
-Open paper/figures/fig4_latency_and_mutation_speedup.png and Table III in paper/structure_studio_ieee.pdf.
+================================================================================
+[5:00 - 7:00] SECTION 3: CONTRIBUTIONS & IMPROVEMENTS OVER THE BASE PAPER
+================================================================================
+[SHOW]
+Show Equations (6)-(8) on Page 5, Table III and Figure 4 on Page 7 of paper/structure_studio_ieee.pdf, or open paper/figures/fig4_latency_and_mutation_speedup.png.
 
-[SPEAK]
-Our primary algorithmic contribution here is formulating and empirically validating the mode="site" conditional log-odds approximation against the base paper's STAR Methods e2 mode="full" scoring, summarized in Figure 4 and Table III of our IEEE paper.
+[SAY]
+Our central algorithmic contribution here is formulating and validating the mode="site" conditional log-odds approximation against the base paper's STAR Methods e2 leave-one-out protocol, shown in Equations 6 through 8 and Figure 4(b).
 
-On 30 randomly sampled point mutations per protein across 1VII, 1CRN, and 1UBQ (90 substitutions total via src/eval/ieee_serving_benchmarks.py), Figure 4(b) shows that single-pass site scoring achieves strong correlation with full leave-one-out differences: Pearson r = 0.960 on Villin (1VII), 0.984 on Crambin (1CRN), and 0.981 on Ubiquitin (1UBQ), with Spearman rank correlations 0.951-0.986 and 90.0%-93.3% stabilizing-versus-destabilizing sign agreement.
+Across 30 randomly sampled mutations per protein on Villin (1VII), Crambin (1CRN), and Ubiquitin (1UBQ) -- 90 point mutations total in src/eval/ieee_serving_benchmarks.py -- Figure 4(b) and Table III show tight agreement with full leave-one-out scoring. Pearson correlation reaches r = 0.960 on 1VII, 0.984 on 1CRN, and 0.981 on 1UBQ, with Spearman rank correlations from 0.951 to 0.986 and 90.0% to 93.3% stabilizing-versus-destabilizing sign agreement.
 
-More importantly, CPU runtime drops dramatically: from 292.2 ms to 7.0 ms per mutation on 1VII (41.4x faster), 471.0 ms to 10.5 ms on 1CRN (44.9x faster), and from 2,097.0 ms down to 22.4 ms per substitution on Ubiquitin -- a 93.6x speedup. That reduces computational complexity from O(M * L * (L + |E|)) to O(M * (L + |E|)), making interactive mutation scanning effortless on CPU while keeping mode="full" available for exact verification.
-
-On the visualization side, a practical challenge was rendering sparse or incomplete uploads where Biotite cannot orient cartoon ribbons due to missing carbonyl O atoms. Combining Biotite secondary-structure assignment with our depth-sorted Canvas fallback ensures every valid chain -- even a 1-residue chain -- renders reliably without crashing the browser. Thank you.
+At the same time, CPU latency drops dramatically: from 292.2 ms down to 7.0 ms per mutation on 1VII (41.4x faster), from 471.0 ms to 10.5 ms on 1CRN (44.9x faster), and from 2,097.0 ms down to 22.4 ms on Ubiquitin -- a 93.6x speedup. Complexity falls from O(M * L * (L + |E|)) to O(M * (L + |E|)), making interactive mutation scanning responsive on CPU while keeping mode="full" available for exact verification, such as checking M1A at -0.084 in full mode versus -6.180 in site mode. Thank you.

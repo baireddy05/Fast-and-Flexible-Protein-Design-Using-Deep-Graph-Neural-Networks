@@ -5,7 +5,7 @@ MILESTONE-2 VIDEO SCRIPT (MEMBER 5)
 Speaker:       A. Kapil Kumar (Dept. of CSE (AI&ML), KMCE)
 Email:         kapilkumaraakaram@gmail.com
 Topic:         Template-Free DMPfold2 Validation, Biophysical Scoring & QA
-Target Time:   ~7:05 (strictly within 6-8 minutes max)
+Target Time:   ~7:05 (strictly within 6-8 minutes)
 
 --------------------------------------------------------------------------------
 PRE-RECORDING SETUP
@@ -13,70 +13,76 @@ PRE-RECORDING SETUP
 Terminal 1 (keep running):
   .\venv311\Scripts\python.exe -m uvicorn src.serve.app:app --host 127.0.0.1 --port 8013
 
-Terminal 2 (ready to run during demo):
+Terminal 2 (ready to run live during demo):
   .\venv311\Scripts\python.exe -m src.eval.verify_demo_evidence
   .\venv311\Scripts\python.exe -m src.eval.verify_serve
 
-Browser & VS Code ready:
-  - http://127.0.0.1:8013/workspace/reference.html
+Browser & VS Code tabs ready:
+  - http://127.0.0.1:8013/workspace/reference.html  (live mirror also at https://proteinsolver.duckdns.org/workspace/reference.html)
   - http://127.0.0.1:8013/workspace/evidence.html
-  - src/validate/metrics.py, src/validate/ubiquitin_folds.py, data/validation/ieee-serving-benchmarks.json
+  - src/validate/metrics.py, src/validate/ubiquitin_folds.py
+  - data/validation/ieee-serving-benchmarks.json
   - paper/figures/fig5_multifold_dmpfold2.png
   - paper/structure_studio_ieee.pdf (Page 4 Fig. 1; Page 7 Table IV; Page 8 Fig. 5)
 
---------------------------------------------------------------------------------
+================================================================================
 [0:00 - 0:45] INTRODUCTION & PROBLEM FRAMING
---------------------------------------------------------------------------------
-[SCREEN ACTION]
-Open http://127.0.0.1:8013/workspace/evidence.html and paper/figures/fig5_multifold_dmpfold2.png.
+================================================================================
+[SHOW]
+Open http://127.0.0.1:8013/workspace/evidence.html alongside paper/figures/fig5_multifold_dmpfold2.png.
 
-[SPEAK]
-Hello, I am A. Kapil Kumar from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. In this final Milestone-2 presentation for Fast and Flexible Protein Design Using Deep Graph Neural Networks, I will demonstrate our 3D structural validation pipeline using template-free DMPfold2, our biophysical sequence evaluation metrics, and our automated quality-assurance suite.
+[SAY]
+Hello, I am A. Kapil Kumar from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. In this final Milestone-2 presentation for Fast and Flexible Protein Design Using Deep Graph Neural Networks, I will present our template-free 3D structural validation pipeline using DMPfold2, our biophysical sequence checks, and our automated QA suite.
 
-A central challenge in inverse protein design is that sequence recovery alone never proves a designed sequence will actually fold into the target 3D shape. In Strokach et al.'s base paper, downstream structural validation relied on heavy external workflows such as Modeller, Rosetta, QUARK fragment assembly, and 100-nanosecond AMBER molecular dynamics simulations. Our contribution integrates lightweight, MSA-free CPU DMPfold2 folding and fast biophysical scoring alongside strict automated QA checks.
+In inverse protein design, matching native letters alone never guarantees that a generated sequence folds into the target 3D shape. In Strokach et al.'s base paper, downstream validation relied on heavy external workflows such as Modeller, Rosetta, QUARK fragment assembly, and 100-nanosecond AMBER molecular dynamics. Our contribution integrates lightweight, MSA-free CPU DMPfold2 folding, fast graph-based biophysical metrics, and automated QA verification.
 
---------------------------------------------------------------------------------
-[0:45 - 3:20] SECTION 1: LIVE IMPLEMENTATION DEMO
---------------------------------------------------------------------------------
-[SCREEN ACTION]
-1. On http://127.0.0.1:8013/workspace/reference.html, select 1UBQ, enter 1,5-8,76, set Ranked candidates = 5, click "Generate sequence", and scroll down to show "Saved DMPfold2 result for this sequence against 1UBQ: 2.49 A C-alpha RMSD across 76 residues" attached to Rank 1-5. Expand "Ubiquitin structure comparison".
-2. Switch to http://127.0.0.1:8013/workspace/evidence.html and highlight the "Structural validation" card.
-3. In Terminal 2, run .\venv311\Scripts\python.exe -m src.eval.verify_demo_evidence and .\venv311\Scripts\python.exe -m src.eval.verify_serve, showing live Kabsch RMSD recalculation from predictions.npz (2.30 A native; 2.48-2.58 A ranks 1-5) and API contract checks.
-4. Briefly show src/validate/metrics.py (core_packing_r, charge_clashes), src/validate/ubiquitin_folds.py (aligned_rmsd, torch.symeig patch), and data/validation/ieee-serving-benchmarks.json.
+================================================================================
+[0:45 - 3:25] SECTION 1: LIVE IMPLEMENTATION DEMO
+================================================================================
+[SHOW]
+On http://127.0.0.1:8013/workspace/reference.html, keep Ubiquitin 1UBQ, enter "1,5-8,76", set Ranked candidates = 5, click "Generate sequence", scroll through Ranks 1-5 to point at the attached DMPfold2 RMSD notes, then expand "Ubiquitin structure comparison".
 
-[SPEAK]
-Let us walk through the validation and QA implementation live. In the Reference lab, generating 5 candidates for 1UBQ at positions 1, 5-8, 76 produces sequences where results.js automatically matches each returned sequence against our saved folding report (assets/validation/1ubq/report.json). You can see the native control folded to 2.30 A C-alpha RMSD across all 76/76 residues (0.753 confidence), while Ranks 1 through 5 fold between 2.48 A and 2.58 A (0.776-0.797 confidence), with Rank 4 slightly closer to the native backbone at 2.48 A.
+[SAY]
+Let us inspect the validation pipeline live. In Reference lab, generating 5 candidates for 1UBQ at positions 1, 5 through 8, and 76 returns sequences where results.js automatically matches each exact sequence against our saved folding report in assets/validation/1ubq/report.json. Rank 1 displays 2.49 A C-alpha RMSD across 76 residues, while Ranks 2 through 5 span 2.48 to 2.58 A. Expanding Ubiquitin structure comparison shows the full table: the native control folds to 2.30 A (0.753 confidence), while Ranks 1 through 5 fold between 2.48 and 2.58 A (0.776 to 0.797 confidence), with Rank 4 slightly closer at 2.48 A.
 
-Now in the terminal, when I run python -m src.eval.verify_demo_evidence, it does not merely trust the JSON numbers -- it loads raw predicted C-alpha coordinates from predictions.npz, parses data/raw/1ubq.pdb via parse_chain(), runs our independent proper-rotation Kabsch SVD alignment aligned_rmsd(), and asserts every reported RMSD and confidence matches to within 1e-5!
+[SHOW]
+Switch to http://127.0.0.1:8013/workspace/evidence.html and highlight the "Structural validation" card. Then run in Terminal 2:
+  .\venv311\Scripts\python.exe -m src.eval.verify_demo_evidence
+  .\venv311\Scripts\python.exe -m src.eval.verify_serve
 
-Next, running python -m src.eval.verify_serve executes an automated API contract check across /health, /wt, /score, /mutate, and /generate -- verifying SHA-256 reference digests across 1UBQ, 1CRN, and 1VII, confirming all 70 unmasked positions remain untouched, and checking 5 unique ranked candidates.
+[SAY]
+On the Evidence page, the Structural validation card surfaces the same six saved measurements with explicit notice that new studio runs receive sequence scores rather than live folding. In the terminal, running verify_demo_evidence does not blindly trust report.json: it loads raw C-alpha coordinates from predictions.npz, parses data/raw/1ubq.pdb via parse_chain(), recomputes proper-rotation Kabsch alignment with aligned_rmsd(), and asserts that all six RMSDs and confidences match within 1e-5. Next, verify_serve verifies API contracts, SHA-256 digests, and fixed-residue invariants across /health, /wt, /score, /mutate, and /generate.
 
-Alongside structural RMSD, src/validate/metrics.py computes five fast biophysical sanity checks directly from sequence and contact graphs: composition cosine similarity, Kyte-Doolittle hydropathy, Henderson-Hasselbalch net charge, molecular weight, core-packing Pearson r (degree vs. hydrophobicity), and same-sign electrostatic charge clashes per 100 contacts.
+[SHOW]
+Briefly open src/validate/metrics.py and src/validate/ubiquitin_folds.py in VS Code.
 
---------------------------------------------------------------------------------
-[3:20 - 4:55] SECTION 2: MAPPING WITH FINAL ARCHITECTURE
---------------------------------------------------------------------------------
-[SCREEN ACTION]
-Show Fig. 1 in paper/structure_studio_ieee.pdf alongside src/validate/ubiquitin_folds.py, src/validate/metrics.py, and src/eval/verify_*.py.
+[SAY]
+Alongside folding RMSD, src/validate/metrics.py computes six fast biophysical checks from sequence and contact edges: composition cosine similarity, mean Kyte-Doolittle hydropathy, Henderson-Hasselbalch net charge at pH 7, molecular weight, core-packing Pearson r between node degree and hydrophobicity, and same-sign electrostatic charge clashes per 100 peer edges.
 
-[SPEAK]
-Mapping these components onto Figure 1 of our final architecture, notice how the Production CPU Serving Plane on top connects directly to the Offline Benchmarking, Structural Validation, and QA Plane at the bottom.
+================================================================================
+[3:25 - 4:55] SECTION 2: MAPPING WITH FINAL ARCHITECTURE
+================================================================================
+[SHOW]
+Show Figure 1 on Page 4 of paper/structure_studio_ieee.pdf alongside src/validate/ubiquitin_folds.py, src/validate/metrics.py, and src/eval/verify_serve.py.
 
-Candidate sequences generated by the TorchScript Runtime (workspace.pt) flow downward along the "Candidates for Folding" arrow into our Biophysical Scorer (src/validate/metrics.py) and DMPfold2 Validator (src/validate/ubiquitin_folds.py and src/eval/ieee_serving_benchmarks.py). Using pinned DMPfold2 commit 442049be on CPU with 10 recycle iterations and 100 minimization steps (seed 42) without any homolog MSAs or templates, ubiquitin_folds.py aligns predicted C-alpha atoms onto experimental coordinates via aligned_rmsd() and writes SHA-256-verified results into the Evidence Store (report.json and predictions.npz).
+[SAY]
+Mapping these modules onto Figure 1 of our final architecture, the Production CPU Serving Plane at the top connects directly downward into the Offline Benchmarking, Structural Validation, and QA Plane at the bottom.
 
-On the far right of the bottom plane sits our Parquet & QA Suite (verify_serve.py, verify_structure_upload.py, verify_demo_evidence.py, and export_pretrained_workspace.py), which enforces API contracts, fixed-residue invariants, conformer contact updates, and benchmark checksums before any artifact enters the Evidence Store or Browser Frontend.
+Generated candidates flow from the TorchScript Runtime down the Candidates for Folding path into the Biophysical Scorer (src/validate/metrics.py) and the DMPfold2 Validator (src/validate/ubiquitin_folds.py and src/eval/ieee_serving_benchmarks.py). Using pinned DMPfold2 commit 442049be on CPU with 10 recycle iterations, 100 minimization steps, and seed 42 -- without homolog MSAs or templates -- aligned_rmsd() compares predicted C-alpha atoms against experimental coordinates and saves SHA-256-verified report.json and predictions.npz artifacts in the Evidence Store, alongside data/validation/ieee-serving-benchmarks.json.
 
---------------------------------------------------------------------------------
+On the bottom right sits our Parquet & QA Suite -- verify_serve.py, verify_structure_upload.py, verify_demo_evidence.py, and export_pretrained_workspace.py -- enforcing API contracts, fixed-residue invariants, conformer contact sensitivity, and SHA-256 integrity.
+
+================================================================================
 [4:55 - 7:05] SECTION 3: CONTRIBUTIONS & IMPROVEMENTS OVER THE BASE PAPER
---------------------------------------------------------------------------------
-[SCREEN ACTION]
-Show Table IV and paper/figures/fig5_multifold_dmpfold2.png in paper/structure_studio_ieee.pdf.
+================================================================================
+[SHOW]
+Show Table IV on Page 7 and Figure 5 on Page 8 of paper/structure_studio_ieee.pdf (or open paper/figures/fig5_multifold_dmpfold2.png).
 
-[SPEAK]
-Let us look at the new scientific insights and engineering fixes delivered beyond the base paper, shown in Table IV and Figure 5.
+[SAY]
+Table IV and Figure 5 summarize the structural insights and compatibility fixes we delivered beyond the base paper.
 
-First, while ProteinSolver compared one-shot versus incremental decoding primarily by sequence recovery, our multi-fold template-free DMPfold2 evaluation across Villin (1VII, 36 res), Crambin (1CRN, 46 res), and Ubiquitin (1UBQ, 76 res) demonstrates clear structural and biophysical superiority for O(N) incremental decoding over single-pass one-shot decoding. On Ubiquitin, incremental decoding lowers DMPfold2 C-alpha RMSD from 4.88 A down to 4.10 A, boosts mean folding confidence from 0.639 to 0.796, improves core-packing correlation (0.623 vs. 0.476), and halves electrostatic charge clashes from 7.74 down to 3.87 per 100 contacts. On Villin, incremental decoding similarly drops RMSD from 5.49 A to 4.28 A while nearly tripling confidence (0.540 vs. 0.181), and on Crambin it cuts clashes dramatically from 12.19 down to 0.73 per 100 contacts.
+First, while ProteinSolver compared one-shot and incremental decoding mainly by sequence recovery, our multi-fold template-free DMPfold2 benchmark across Villin (1VII), Crambin (1CRN), and Ubiquitin (1UBQ) demonstrates clear structural and biophysical gains from O(N) incremental decoding over single-pass one-shot decoding. On Ubiquitin, incremental decoding lowers DMPfold2 C-alpha RMSD from 4.88 A to 4.10 A, raises folding confidence from 0.639 to 0.796, improves core-packing correlation (0.623 versus 0.476), and halves electrostatic charge clashes from 7.74 down to 3.87 per 100 contacts. On Villin, incremental decoding drops RMSD from 5.49 A to 4.28 A and nearly triples confidence (0.540 versus 0.181); on Crambin, it cuts charge clashes from 12.19 down to 0.73 per 100 contacts.
 
-Second, our multi-fold experiment uncovered an informative physical limitation on Crambin (1CRN): even the native sequence folds to 9.89 A under single-sequence DMPfold2 (0.169 confidence) because 1crn.pdb is locked together by three covalent disulfide bridges (Cys3-40, Cys4-32, Cys16-26) that template-free, disulfide-unconstrained folding omits.
+Second, our multi-fold experiment uncovered a physical boundary condition on Crambin: even the native 1CRN sequence folds to 9.89 A at 0.169 confidence under single-sequence DMPfold2 because 1crn.pdb is stabilized by three covalent disulfide bonds -- Cys3-40, Cys4-32, and Cys16-26 -- that template-free, disulfide-unconstrained folding omits.
 
-Finally, integrating DMPfold2 on modern PyTorch 2.14.1+cpu posed an immediate compatibility challenge because legacy DMPfold2 calls the removed torch.symeig(eigenvectors=True) API. We resolved this cleanly inside ubiquitin_folds.py and ieee_serving_benchmarks.py using a scoped unittest.mock.patch redirecting torch.symeig to torch.linalg.eigh(..., UPLO="U"), preserving exact upper-triangle behavior without modifying third-party source files. Thank you.
+Third, running legacy DMPfold2 under modern PyTorch 2.14.1+cpu initially crashed because DMPfold2 calls the removed torch.symeig(eigenvectors=True) function. We solved this cleanly in ubiquitin_folds.py and ieee_serving_benchmarks.py with a scoped unittest.mock.patch redirecting torch.symeig to torch.linalg.eigh(..., UPLO="U"), preserving exact upper-triangle behavior without altering third-party code. Thank you.

@@ -5,7 +5,7 @@ MILESTONE-2 VIDEO SCRIPT (MEMBER 2)
 Speaker:       B. Rithwik Reddy (Dept. of CSE (AI&ML), KMCE)
 Email:         baireddyrithwikreddy05@gmail.com
 Topic:         Triangle-Inequality Geometry Engine & TorchScript Runtime
-Target Time:   ~7:00 (strictly within 6-8 minutes max)
+Target Time:   ~7:00 (strictly within 6-8 minutes)
 
 --------------------------------------------------------------------------------
 PRE-RECORDING SETUP
@@ -13,70 +13,81 @@ PRE-RECORDING SETUP
 Terminal 1 (keep running):
   .\venv311\Scripts\python.exe -m uvicorn src.serve.app:app --host 127.0.0.1 --port 8013
 
-Terminal 2 (ready to run during demo):
+Terminal 2 (ready to run live during demo):
   .\venv311\Scripts\python.exe -m src.eval.verify_structure_upload
   .\venv311\Scripts\python.exe -m src.eval.verify_serve
 
-Browser & VS Code ready:
-  - http://127.0.0.1:8013/
-  - src/serve/structure_files.py, src/serve/pretrained.py, src/eval/export_pretrained_workspace.py
-  - paper/structure_studio_ieee.pdf (Page 4, Fig. 1 & Eq. 3)
+Browser & VS Code tabs ready:
+  - http://127.0.0.1:8013/  (live mirror also at https://proteinsolver.duckdns.org/)
+  - src/serve/structure_files.py
+  - src/serve/pretrained.py
+  - src/eval/export_pretrained_workspace.py
+  - paper/structure_studio_ieee.pdf (Page 4 Fig. 1 & Eq. 3; Page 5 Alg. 1)
 
---------------------------------------------------------------------------------
-[0:00 - 0:45] INTRODUCTION & PROBLEM FRAMING
---------------------------------------------------------------------------------
-[SCREEN ACTION]
-Show VS Code open at src/serve/structure_files.py and paper/structure_studio_ieee.pdf (Section III-B).
+================================================================================
+[0:00 - 0:50] INTRODUCTION & PROBLEM FRAMING
+================================================================================
+[SHOW]
+Open VS Code at src/serve/structure_files.py alongside Page 4 of paper/structure_studio_ieee.pdf.
 
-[SPEAK]
-Hello, I am B. Rithwik Reddy from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. In this Milestone-2 presentation for Fast and Flexible Protein Design Using Deep Graph Neural Networks, I will walk through our coordinate geometry engine, our TorchScript runtime compilation pipeline, and the mathematical optimization that makes uploaded protein conformer updates exact and fast on CPU.
+[SAY]
+Hello, I am B. Rithwik Reddy from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. In this Milestone-2 presentation for Fast and Flexible Protein Design Using Deep Graph Neural Networks, I will explain our coordinate geometry engine, our TorchScript compilation pipeline, and the spatial optimization that makes uploaded conformer design both exact and fast on CPU.
 
-In Strokach et al.'s ProteinSolver, residue graphs connect any two residues whose minimum inter-residue heavy-atom distance is at most 12.0 A. Computing that exact all-atom distance matrix on every web upload scales quadratically with atom count and traditionally pulled in heavy graph libraries like torch_geometric and Biopython on the serving machine. Our objective was to guarantee bit-exact heavy-atom contact graphs and model outputs on CPU with minimal dependencies.
+In Strokach et al.'s ProteinSolver, two residues are connected if their closest heavy atoms lie within 12.0 A. Recomputing that all-atom distance search from scratch on every web upload scales quadratically with atom count, and the original implementation depended on heavy runtime libraries like torch_geometric and Biopython. Our goal was to guarantee bit-exact contact graphs and model predictions on CPU with zero graph-library overhead at runtime.
 
---------------------------------------------------------------------------------
-[0:45 - 3:20] SECTION 1: LIVE IMPLEMENTATION DEMO
---------------------------------------------------------------------------------
-[SCREEN ACTION]
-1. Open http://127.0.0.1:8013/, click "Load ubiquitin demo", generate 1 candidate (1,419 contacts).
-2. Switch to Terminal 2 and run .\venv311\Scripts\python.exe -m src.eval.verify_structure_upload to show live conformer perturbation (1,419 -> 1,409 contacts) and validation checks pass.
-3. Run .\venv311\Scripts\python.exe -m src.eval.verify_serve to show live SHA-256 reference parity and 70-fixed-residue verification.
-4. Briefly show src/serve/structure_files.py (ubiquitin_neighbors, match_chain, design_structure) and src/serve/pretrained.py (load_reference, ranked_choices).
+================================================================================
+[0:50 - 3:25] SECTION 1: LIVE IMPLEMENTATION DEMO
+================================================================================
+[SHOW]
+Open http://127.0.0.1:8013/, click "Load ubiquitin demo", leave "Residue positions" empty, keep Candidates = 1, and click "Generate candidates". Point to "20 of 76 predicted positions" and "1419 residue contacts".
 
-[SPEAK]
-Let us see this working live. In the Design studio browser tab, loading 1ubi.pdb and generating a full-chain sequence reports 20 of 76 recovered residues and 1,419 residue contact pairs measured directly from the uploaded atoms.
+[SAY]
+Let us look at this running live. In Design studio, clicking Load ubiquitin demo and generating a full-chain candidate recovers 20 of 76 native positions and reports 1,419 residue contacts computed directly from the uploaded heavy atoms.
 
-Now in the terminal, I run python -m src.eval.verify_structure_upload. This test suite converts 1ubi.pdb into mmCIF format using Biotite, permutes the coordinate axes, applies a rigid translation [2, 4, 6], and checks that match_chain() still recognizes Chain X as 1UBI via Kabsch rigid superposition. Then it expands coordinates uniformly by 1.005x -- just 0.5% -- and posts them to /structure/design. Notice the output: "Uploaded conformer contact pairs: 1409 · 70 fixed residues preserved." The model truly responds to subtle 3D coordinate geometry changes rather than returning cached outputs!
+[SHOW]
+Switch to Terminal 2 and run: .\venv311\Scripts\python.exe -m src.eval.verify_structure_upload
+Highlight the printed contact counts: "1UBI native recovery 20/76. Contact pairs: 1419" and "Uploaded conformer contact pairs: 1409 · 70 fixed residues preserved."
 
-Next, I run python -m src.eval.verify_serve. It verifies that /health reports the exact SHA-256 of the published ProteinSolver checkpoint, confirms bit-exact sequence SHA-256 digests across 1UBQ, 1CRN, and 1VII, enforces that all 70 unmasked positions remain untouched during partial redesign, and checks that 5 ranked candidates are unique and ordered by additive mean probability.
+[SAY]
+Now I run src.eval.verify_structure_upload in the terminal. After checking the original PDB upload, this script renames Chain A to Chain X, swaps the coordinate axes, applies a rigid [2, 4, 6] A translation, and converts the structure into mmCIF format via Biotite. When posted to /structure/inspect?chain=X, match_chain() still identifies it as 1UBI via rigid superposition.
 
-Under the hood, all inference executes through src/serve/pretrained.py using only PyTorch, Biotite, NumPy, SciPy, and FastAPI -- no GPU and no torch_geometric anywhere in the serving environment.
+Next, the test expands all coordinates uniformly by 1.005x -- just half a percent -- and calls /structure/design?chain=X. Notice the output: contact pairs drop from 1,419 down to 1,409, and 70 fixed residues remain preserved under a 6-position redesign. Finally, it confirms that a truncated 32-atom slice, a missing chain, or malformed text are cleanly rejected with HTTP 400. This proves inference responds to real 3D coordinate changes rather than returning cached answers.
 
---------------------------------------------------------------------------------
-[3:20 - 5:00] SECTION 2: MAPPING WITH FINAL ARCHITECTURE
---------------------------------------------------------------------------------
-[SCREEN ACTION]
-Display Fig. 1 in paper/structure_studio_ieee.pdf alongside src/serve/structure_files.py and src/eval/export_pretrained_workspace.py.
+[SHOW]
+Run: .\venv311\Scripts\python.exe -m src.eval.verify_serve
+Highlight the SHA-256 parity and 5-candidate ranking lines.
 
-[SPEAK]
-Mapping this implementation onto Figure 1 of our final architecture, requests enter through the FastAPI Gateway and flow straight into the Structure Inspector module (src/serve/structure_files.py).
+[SAY]
+Next, verify_serve tests our reference endpoints. It confirms /health reports the exact published checkpoint hash, checks bit-exact SHA-256 sequence outputs across 1UBQ, 1CRN, and 1VII, verifies that all 70 unmasked positions remain locked during partial redesign, and ensures 5 returned candidates are distinct and sorted by mean confidence.
 
-First, protein_atoms() parses either PDB or mmCIF text via Biotite, removes hydrogens and deuterium, keeps canonical amino acids, and checks finite coordinates. Second, match_chain() uses biotite.structure.superimpose -- a proper-rotation Kabsch SVD -- to rigidly align uploaded coordinates onto SHA-256-verified reference coordinates, enforcing our gating bounds: 2.5 A maximum heavy-atom deviation for ubiquitin conformers and 0.005 A for 1CRN and 1VII.
+================================================================================
+[3:25 - 5:00] SECTION 2: MAPPING WITH FINAL ARCHITECTURE
+================================================================================
+[SHOW]
+Display Figure 1 (Page 4) and Algorithm 1 (Page 5) in paper/structure_studio_ieee.pdf alongside src/serve/structure_files.py and src/serve/pretrained.py in VS Code.
 
-Third, coordinates enter the Contact Graph Engine (ubiquitin_neighbors and design_structure), which outputs directed edge indices edges and two-column edge features features matching reference_graph() in src/eval/eval_paper_reference.py.
+[SAY]
+Mapping these files onto Figure 1 of our final architecture, every upload flows from the FastAPI Gateway straight into the Structure Inspector in src/serve/structure_files.py.
 
-Fourth, tensors flow into the TorchScript Runtime (src/serve/pretrained.py), which loads checkpoints/pretrained/workspace.pt. That bundle is produced offline in our QA Plane by src/eval/export_pretrained_workspace.py, which loads the 567,060-parameter Net model, lowers it with torch.jit.freeze(torch.jit.trace(...)), and guarantees numerical parity across all four reference graphs.
+First, protein_atoms() parses Model 1 from PDB or mmCIF text via Biotite, removes hydrogens and deuterium, keeps canonical amino acids, and checks that coordinates are finite. Second, match_chain() calls biotite.structure.superimpose -- a proper-rotation Kabsch SVD -- against SHA-256-verified reference coordinates. For ubiquitin conformers, every aligned heavy atom must stay within 2.5 A and overall RMSD at or below 1.0 A; for 1CRN and 1VII, maximum deviation must stay under 0.005 A.
 
---------------------------------------------------------------------------------
+Third, qualifying ubiquitin coordinates enter the Contact Graph Engine -- ubiquitin_neighbors() and design_structure() -- which emits directed edge indices and two-column edge features matching reference_graph() in src/eval/eval_paper_reference.py.
+
+Fourth, those tensors enter the TorchScript Runtime in src/serve/pretrained.py, loading checkpoints/pretrained/workspace.pt. Offline in the QA Plane, src/eval/export_pretrained_workspace.py loads the 567,060-parameter Net class, freezes it with torch.jit.freeze(torch.jit.trace(...)), and packs the model, the four reference graphs with their PDB hashes, and the source weights hash into that 3.62 MB bundle.
+
+================================================================================
 [5:00 - 6:55] SECTION 3: CONTRIBUTIONS & IMPROVEMENTS OVER THE BASE PAPER
---------------------------------------------------------------------------------
-[SCREEN ACTION]
-Show Eq. (3) (triangle inequality) in paper/structure_studio_ieee.pdf (Page 4) and src/serve/pretrained.py (ranked_choices).
+================================================================================
+[SHOW]
+Show Equation (3) on Page 4 of paper/structure_studio_ieee.pdf, ubiquitin_neighbors() in src/serve/structure_files.py, and ranked_choices() in src/serve/pretrained.py.
 
-[SPEAK]
-Here are our core algorithmic optimizations over the base paper.
+[SAY]
+Let us highlight our two main algorithmic contributions over the base paper and the parity challenge we solved.
 
-First, we derived a triangle-inequality spatial prefilter in Equation 3 of our paper. Normally, finding all heavy-atom contacts <= 12 A on an uploaded conformer requires building a fresh spatial index over all heavy atoms on every request. Because our superposition check guarantees that every aligned heavy atom moves less than Delta = 2.5 A from the verified reference coordinates, two applications of the triangle inequality prove that any atom pair within 12.0 A in the upload must have been within 12.0 + 2*Delta = 17.0 A in the reference structure. In ubiquitin_neighbors(), we cache candidate pairs once using scipy.spatial.cKDTree at 17.001 A, so every subsequent upload reduces contact calculation to vectorized norms and np.minimum.at -- reproducing exact contacts with zero repeated tree builds.
+First, in Equation 3 on Page 4, we derive a triangle-inequality spatial prefilter. Normally, computing <= 12 A heavy-atom contacts on an uploaded conformer requires rebuilding a spatial tree over every atom on each request. Because Kabsch superposition bounds every atom's displacement to less than Delta = 2.5 A from the reference coordinates, two applications of the triangle inequality guarantee that any pair within 12.0 A in the upload must lie within 12.0 plus 2 times 2.5 -- or 17.0 A -- in the reference structure.
 
-Second, for partial redesign over user-selected sites, Strokach et al.'s sequential sampling requires O(|M|) iterative network passes per candidate. In ranked_choices(), we run one O(1) masked forward pass and expand a deterministic top-k prefix beam with native-match and alphabetical tie-breaking, returning 5 ranked designs instantaneously.
+In ubiquitin_neighbors(), we cache candidate reference pairs once with scipy.spatial.cKDTree at a 17.001 A cutoff for floating-point safety. Every subsequent upload then recomputes exact inter-residue minimum distances in one vectorized NumPy pass using np.minimum.at, with zero repeated tree construction.
 
-A key challenge was removing torch_geometric from deployment without altering a single logit. We resolved this by tracing and freezing Net in an isolated build step (export_pretrained_workspace.py), verifying torch.testing.assert_close parity across all graphs (1.03x-1.09x faster than eager PyG on CPU), and guarding workspace.pt at load time with SHA-256 checksum validation. Thank you.
+Second, for partial redesign across user-selected sites, Strokach et al.'s sequential decoding requires iterative passes per candidate. In ranked_choices(), we execute a single forward pass with selected sites masked and expand a deterministic left-to-right top-k prefix beam. It ranks up to 5 sequences by additive assigned probability -- displayed as mean confidence -- breaking ties by native match count and alphabetical order, while acknowledging that simultaneous masking assumes conditional independence across redesigned sites.
+
+Finally, removing torch_geometric from serving without altering a single output logit was solved at export time by testing torch.testing.assert_close and argmax equality across all four reference graphs, then guarding workspace.pt at startup with SHA-256 verification. Thank you.
