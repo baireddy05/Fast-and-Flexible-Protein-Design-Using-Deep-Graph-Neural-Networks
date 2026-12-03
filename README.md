@@ -1,10 +1,10 @@
-# Structure Studio
+# Fast and Flexible Protein Design Using Deep Graph Neural Networks
 
-Structure Studio is a local research application for inspecting protein coordinates, selecting residues and comparing ranked sequence candidates. Its inference engine is the published ProteinSolver network by Strokach, Becerra, Corbi-Verge, Perez-Riba and Kim. This project integrates coordinate inspection, model serving, candidate ranking, the browser interface and evaluation reports. [Model repository](https://github.com/ostrokach/proteinsolver) · [Research paper](https://doi.org/10.1016/j.cels.2020.08.016) · [Upstream software license](src/serve/frontend/assets/ProteinSolver-LICENSE.txt)
+Fast and Flexible Protein Design Using Deep Graph Neural Networks is a local research application for inspecting protein coordinates, selecting residues and comparing ranked sequence candidates. Its inference engine is the published ProteinSolver network by Strokach, Becerra, Corbi-Verge, Perez-Riba and Kim. This project integrates coordinate inspection, model serving, candidate ranking, the browser interface and evaluation reports. [Model repository](https://github.com/ostrokach/proteinsolver) · [Research paper](https://doi.org/10.1016/j.cels.2020.08.016) · [Upstream software license](src/serve/frontend/assets/ProteinSolver-LICENSE.txt)
 
 ## Run the website
 
-Open the [live Structure Studio website](https://proteinsolver.duckdns.org/) for the December 3 presentation. The [viva and code guide](VIVA.md), [short walkthrough](DEMO.md) and [reviewed file inventory](docs/FILE_REVIEW.md) accompany the demo.
+Open the [live website](https://proteinsolver.duckdns.org/) for the presentation. The [viva and code guide](VIVA.md), [short walkthrough](DEMO.md) and [reviewed file inventory](docs/FILE_REVIEW.md) accompany the demo.
 
 ### First run on Windows
 
@@ -20,7 +20,7 @@ py -3.11 -m venv venv311
 
 If your Python 3.11 installation provides `python` without the Windows launcher, check `python --version` and use `python -m venv venv311` for the first line.
 
-Open [Structure Studio](http://127.0.0.1:8013/). Keep the terminal open. Choose **Load ubiquitin demo** and generate one candidate using the default settings. The reference result is 20 matching residues out of 76. Press **Ctrl+C** in the terminal to stop. On later runs, repeat only the last command.
+Open the [local workspace](http://127.0.0.1:8013/). Keep the terminal open. Choose **Load ubiquitin demo** and generate one candidate using the default settings. The reference result is 20 matching residues out of 76. Press **Ctrl+C** in the terminal to stop. On later runs, repeat only the last command.
 
 ### First run on Linux or macOS
 

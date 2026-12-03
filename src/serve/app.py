@@ -19,7 +19,7 @@ from src.serve.structure_files import MAX_BYTES, design_structure, inspect_struc
 
 RAW_DIR = os.environ.get("PS_RAWDIR", str(ROOT / "data/raw"))
 torch.set_num_threads(max(1, int(os.environ.get("PS_CPU_THREADS", "2"))))
-app = FastAPI(title="Protein Design Studio")
+app = FastAPI(title="Fast and Flexible Protein Design Using Deep Graph Neural Networks")
 FRONTEND_DIR = Path(__file__).with_name("frontend")
 app.mount("/workspace", StaticFiles(directory=FRONTEND_DIR), name="workspace")
 

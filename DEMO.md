@@ -1,6 +1,6 @@
-# Structure Studio presentation
+# Fast and Flexible Protein Design Using Deep Graph Neural Networks — Presentation
 
-Start the local server using the [README](README.md#run-the-website) and open [Structure Studio](http://127.0.0.1:8013/).
+Start the local server using the [README](README.md#run-the-website) and open [the local workspace](http://127.0.0.1:8013/).
 
 Use the [oral defense and code guide](VIVA.md) for the timed demonstration, source files, expected measurements and troubleshooting.
 

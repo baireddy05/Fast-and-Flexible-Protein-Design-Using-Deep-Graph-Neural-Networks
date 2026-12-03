@@ -1,5 +1,6 @@
 ================================================================================
-STRUCTURE STUDIO - MILESTONE-2 VIDEO SCRIPT (MEMBER 3)
+FAST AND FLEXIBLE PROTEIN DESIGN USING DEEP GRAPH NEURAL NETWORKS
+MILESTONE-2 VIDEO SCRIPT (MEMBER 3)
 ================================================================================
 Speaker:       K. Divyansh (Dept. of CSE (AI&ML), KMCE)
 Email:         kavalidivyansh@gmail.com
@@ -26,7 +27,7 @@ Browser & VS Code ready:
 Open http://127.0.0.1:8013/ and http://127.0.0.1:8013/workspace/reference.html.
 
 [SPEAK]
-Hello, I am K. Divyansh from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. In this Milestone-2 video for Structure Studio, I will demonstrate our interactive browser visualization pipeline and our fast single-pass mutational compatibility engine.
+Hello, I am K. Divyansh from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. In this Milestone-2 video for Fast and Flexible Protein Design Using Deep Graph Neural Networks, I will demonstrate our interactive browser visualization pipeline and our fast single-pass mutational compatibility engine.
 
 In the original Strokach et al. ProteinSolver paper, mutation scoring (defined in STAR Methods e2) evaluates a single amino acid substitution by masking each residue one by one across the entire chain -- requiring L forward passes for the mutant minus L passes for the wild type. On a CPU, scoring even one ubiquitin mutation that way takes over 2 seconds, making interactive scanning impractical. At the same time, web users need real-time 3D visualization that works offline and degrades gracefully even on incomplete PDB chains.
 

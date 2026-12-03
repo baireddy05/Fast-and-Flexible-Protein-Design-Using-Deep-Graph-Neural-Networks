@@ -1,5 +1,6 @@
 ================================================================================
-STRUCTURE STUDIO - MILESTONE-2 VIDEO SCRIPT (MEMBER 4)
+FAST AND FLEXIBLE PROTEIN DESIGN USING DEEP GRAPH NEURAL NETWORKS
+MILESTONE-2 VIDEO SCRIPT (MEMBER 4)
 ================================================================================
 Speaker:       K. Rushi Chandra (Dept. of CSE, KMCE)
 Email:         karnamrushichandra@gmail.com
@@ -29,7 +30,7 @@ Browser & VS Code ready:
 Open http://127.0.0.1:8013/workspace/evidence.html and paper/figures/fig2_cath_length_recovery.png.
 
 [SPEAK]
-Hello, I am K. Rushi Chandra from the Department of CSE at Keshav Memorial College of Engineering. In this Milestone-2 presentation for Structure Studio, I will present our stratified evaluation pipeline, showing how we independently verified the published ProteinSolver model across held-out Gene3D shards and uncovered structural accuracy patterns hidden by aggregate averages.
+Hello, I am K. Rushi Chandra from the Department of CSE at Keshav Memorial College of Engineering. In this Milestone-2 presentation for Fast and Flexible Protein Design Using Deep Graph Neural Networks, I will present our stratified evaluation pipeline, showing how we independently verified the published ProteinSolver model across held-out Gene3D shards and uncovered structural accuracy patterns hidden by aggregate averages.
 
 In Strokach et al.'s 2020 paper, Figure 2B reports a single aggregate validation sequence recovery of 27.29%. While valuable, aggregate recovery alone leaves critical questions unanswered for users and researchers: what is the uncertainty when accounting for related protein superfamilies? How does accuracy hold up on the separate unseen test shard? Does performance degrade on specific CATH structural classes or chain lengths, and does the model utilize all 20 canonical amino acids?
 

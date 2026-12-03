@@ -1,5 +1,6 @@
 ================================================================================
-STRUCTURE STUDIO - MILESTONE-2 VIDEO SCRIPT (MEMBER 2)
+FAST AND FLEXIBLE PROTEIN DESIGN USING DEEP GRAPH NEURAL NETWORKS
+MILESTONE-2 VIDEO SCRIPT (MEMBER 2)
 ================================================================================
 Speaker:       B. Rithwik Reddy (Dept. of CSE (AI&ML), KMCE)
 Email:         baireddyrithwikreddy05@gmail.com
@@ -28,7 +29,7 @@ Browser & VS Code ready:
 Show VS Code open at src/serve/structure_files.py and paper/structure_studio_ieee.pdf (Section III-B).
 
 [SPEAK]
-Hello, I am B. Rithwik Reddy from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. In this Milestone-2 presentation for Structure Studio, I will walk through our coordinate geometry engine, our TorchScript runtime compilation pipeline, and the mathematical optimization that makes uploaded protein conformer updates exact and fast on CPU.
+Hello, I am B. Rithwik Reddy from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. In this Milestone-2 presentation for Fast and Flexible Protein Design Using Deep Graph Neural Networks, I will walk through our coordinate geometry engine, our TorchScript runtime compilation pipeline, and the mathematical optimization that makes uploaded protein conformer updates exact and fast on CPU.
 
 In Strokach et al.'s ProteinSolver, residue graphs connect any two residues whose minimum inter-residue heavy-atom distance is at most 12.0 A. Computing that exact all-atom distance matrix on every web upload scales quadratically with atom count and traditionally pulled in heavy graph libraries like torch_geometric and Biopython on the serving machine. Our objective was to guarantee bit-exact heavy-atom contact graphs and model outputs on CPU with minimal dependencies.
 

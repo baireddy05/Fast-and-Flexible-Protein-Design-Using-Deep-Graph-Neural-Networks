@@ -1,11 +1,11 @@
-# Structure Studio project plan
+# Project Plan — Fast and Flexible Protein Design Using Deep Graph Neural Networks
 
-For the December 3 presentation, use the [current scope and verified demonstration](VIVA.md).
+For the presentation, use the [current scope and verified demonstration](VIVA.md).
 
 **Project 13 — Fast and Flexible Protein Design Using Deep Graph Neural Networks**  
 Category: Drug Discovery
 
-The project deliverable is Structure Studio, an inverse-design system built around the published ProteinSolver network by Strokach and colleagues. A user supplies a target structure and identifies which residue positions may change. The system generates multiple candidate sequences, ranks them, provides fast mutational compatibility scoring, and presents computational evidence about how closely each candidate reproduces the target shape. The published network was trained on more than 72 million sequences mapped onto over 80,000 experimental structures. [Current progress](PROGRESS.md)
+The project deliverable implements **Fast and Flexible Protein Design Using Deep Graph Neural Networks**, an inverse-design system built around the published ProteinSolver network by Strokach and colleagues. A user supplies a target structure and identifies which residue positions may change. The system generates multiple candidate sequences, ranks them, provides fast mutational compatibility scoring, and presents computational evidence about how closely each candidate reproduces the target shape. The published network was trained on more than 72 million sequences mapped onto over 80,000 experimental structures. [Current progress](PROGRESS.md)
 
 ## What the working system demonstrates
 

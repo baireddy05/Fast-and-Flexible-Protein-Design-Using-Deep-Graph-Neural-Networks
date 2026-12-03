@@ -172,7 +172,7 @@ def plot_fig4_latency_and_muts(serv: dict):
     ax2.set_title(f"(b) Single-Pass Site vs. Full Mutation Scoring ({next(iter(muts.values()))['n_mutations']} muts/protein)")
     ax2.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92)
 
-    fig.suptitle("Structure Studio CPU Efficiency: TorchScript Scaling & Fast Site Mutation Approximation",
+    fig.suptitle("CPU Efficiency: TorchScript Scaling & Fast Site Mutation Approximation",
                  fontsize=10.5, fontweight="bold", y=1.01)
     fig.tight_layout()
     fig.savefig(OUT_DIR / "fig4_latency_and_mutation_speedup.png", bbox_inches="tight", dpi=300)

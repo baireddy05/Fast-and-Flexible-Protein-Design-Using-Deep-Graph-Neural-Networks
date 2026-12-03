@@ -1,5 +1,6 @@
 ================================================================================
-STRUCTURE STUDIO - MILESTONE-2 VIDEO SCRIPT (MEMBER 5)
+FAST AND FLEXIBLE PROTEIN DESIGN USING DEEP GRAPH NEURAL NETWORKS
+MILESTONE-2 VIDEO SCRIPT (MEMBER 5)
 ================================================================================
 Speaker:       A. Kapil Kumar (Dept. of CSE (AI&ML), KMCE)
 Email:         kapilkumaraakaram@gmail.com
@@ -30,7 +31,7 @@ Browser & VS Code ready:
 Open http://127.0.0.1:8013/workspace/evidence.html and paper/figures/fig5_multifold_dmpfold2.png.
 
 [SPEAK]
-Hello, I am A. Kapil Kumar from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. In this final Milestone-2 presentation for Structure Studio, I will demonstrate our 3D structural validation pipeline using template-free DMPfold2, our biophysical sequence evaluation metrics, and our automated quality-assurance suite.
+Hello, I am A. Kapil Kumar from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. In this final Milestone-2 presentation for Fast and Flexible Protein Design Using Deep Graph Neural Networks, I will demonstrate our 3D structural validation pipeline using template-free DMPfold2, our biophysical sequence evaluation metrics, and our automated quality-assurance suite.
 
 A central challenge in inverse protein design is that sequence recovery alone never proves a designed sequence will actually fold into the target 3D shape. In Strokach et al.'s base paper, downstream structural validation relied on heavy external workflows such as Modeller, Rosetta, QUARK fragment assembly, and 100-nanosecond AMBER molecular dynamics simulations. Our contribution integrates lightweight, MSA-free CPU DMPfold2 folding and fast biophysical scoring alongside strict automated QA checks.
 

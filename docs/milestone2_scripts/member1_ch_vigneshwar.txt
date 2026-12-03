@@ -1,5 +1,6 @@
 ================================================================================
-STRUCTURE STUDIO - MILESTONE-2 VIDEO SCRIPT (MEMBER 1)
+FAST AND FLEXIBLE PROTEIN DESIGN USING DEEP GRAPH NEURAL NETWORKS
+MILESTONE-2 VIDEO SCRIPT (MEMBER 1)
 ================================================================================
 Speaker:       CH. Vigneshwar (Dept. of CSE (AI&ML), KMCE)
 Email:         vigni143.ch@gmail.com
@@ -33,9 +34,9 @@ VS Code ready:
 Show title slide or open http://127.0.0.1:8013/ alongside paper/structure_studio_ieee.pdf (Page 1).
 
 [SPEAK]
-Hello, I am CH. Vigneshwar from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. Today I am presenting our Milestone-2 demonstration of Structure Studio, a reproducible CPU-first workbench and empirical audit framework built around the ProteinSolver inverse protein-design graph neural network.
+Hello, I am CH. Vigneshwar from the Department of CSE (AI&ML) at Keshav Memorial College of Engineering. Today I am presenting our Milestone-2 demonstration of Fast and Flexible Protein Design Using Deep Graph Neural Networks, a reproducible CPU-first workbench and empirical audit framework built around the ProteinSolver inverse protein-design graph neural network.
 
-Inverse protein design addresses a core problem in drug discovery and protein engineering: given a fixed 3D backbone shape, which amino acid sequence is compatible with that fold? While Strokach and colleagues introduced ProteinSolver in Cell Systems 2020 across 72.46 million sequences and more than 80,000 PDB structures, their interactive deployment required Voila containers, Kubernetes, NVIDIA Tesla T4 GPUs, and runtime torch_geometric. Our goal in Structure Studio was to transform that prototype into a self-contained, fast, auditable local web application running entirely on standard CPUs.
+Inverse protein design addresses a core problem in drug discovery and protein engineering: given a fixed 3D backbone shape, which amino acid sequence is compatible with that fold? While Strokach and colleagues introduced ProteinSolver in Cell Systems 2020 across 72.46 million sequences and more than 80,000 PDB structures, their interactive deployment required Voila containers, Kubernetes, NVIDIA Tesla T4 GPUs, and runtime torch_geometric. Our goal in this project was to transform that prototype into a self-contained, fast, flexible, and auditable local web application running entirely on standard CPUs.
 
 --------------------------------------------------------------------------------
 [0:45 - 3:20] SECTION 1: LIVE IMPLEMENTATION DEMO

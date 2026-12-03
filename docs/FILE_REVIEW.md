@@ -1,6 +1,6 @@
 # Repository file review
 
-Use [the viva guide](../VIVA.md) to navigate the running application. This inventory summarizes the active Structure Studio files.
+Use [the viva guide](../VIVA.md) to navigate the running application. This inventory summarizes the active files for **Fast and Flexible Protein Design Using Deep Graph Neural Networks**.
 
 | Area | Role |
 |---|---|
@@ -15,5 +15,5 @@ Use [the viva guide](../VIVA.md) to navigate the running application. This inven
 | `src/eval/` | Published reference evaluator (`eval_paper_reference.py`), TorchScript workspace exporter (`export_pretrained_workspace.py`), stratified Gene3D evaluator (`ieee_parquet_breakdown.py`), serving & DMPfold2 benchmarker (`ieee_serving_benchmarks.py`), figure generator (`plot_ieee_figures.py`), and automated QA suites (`verify_serve.py`, `verify_structure_upload.py`, `verify_demo_evidence.py`). |
 | `deploy/oracle/` | Container packaging (`package.py`, `Dockerfile`, `compose*.yaml`, `start.sh`) and end-to-end site checker (`check_site.py`). |
 | `paper/` | IEEE I-SMAC 2026 LaTeX manuscript (`structure_studio_ieee.tex`, `references.bib`), 300-DPI figures (`figures/`), and compiled PDF (`structure_studio_ieee.pdf`). |
-| `docs/` | Reference ProteinSolver network source (`ProteinSolver-source.txt`), upstream MIT license (`ProteinSolver-LICENSE.txt`), this inventory (`FILE_REVIEW.md`), and five standalone Milestone-2 video scripts (`milestone2_scripts/`). |
+| `docs/` | Reference ProteinSolver network source (`ProteinSolver-source.txt`), upstream MIT license (`ProteinSolver-LICENSE.txt`), this inventory (`FILE_REVIEW.md`), KMCE spiral-bound documentation (`Project_School_Report.docx`, `Project_School_Report.pdf`, `Architecture_Diagram.png`), and five standalone Milestone-2 video scripts (`milestone2_scripts/`). |
 | Root guides | `README.md` (setup & run), `DEMO.md` (walkthrough), `VIVA.md` (oral defense), `PLAN.md` (project scope), `PROGRESS.md` (handoff & log), `AGENTS.md` (continuity convention), `requirements.txt`. |

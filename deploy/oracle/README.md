@@ -1,4 +1,4 @@
-# Host Structure Studio on Oracle Cloud
+# Host Fast and Flexible Protein Design Using Deep Graph Neural Networks on Oracle Cloud
 
 This release runs the same FastAPI application, CPU model, reference structures and browser pages as the laptop demo. Caddy serves the public address. The model runs in a separate container on the same VM. Requests to upload a structure go to that VM.
 

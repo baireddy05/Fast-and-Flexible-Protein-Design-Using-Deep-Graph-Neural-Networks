@@ -22,8 +22,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .masthead { background: #fff; border-bottom: 1px solid var(--line); }
 .bar, .header-actions, .brand, .structure-heading, .structure-footer, .legend, .section-heading { display: flex; align-items: center; }
 .bar { min-height: 68px; justify-content: space-between; gap: 1rem; }
-.brand { gap: .7rem; color: var(--ink); text-decoration: none; font-size: 1.25rem; font-weight: 720; letter-spacing: -.055em; }
-.brand-mark { display: inline-block; position: relative; width: 32px; height: 32px; background: #5541ac; border-radius: 9px; }
+.brand { gap: .7rem; color: var(--ink); text-decoration: none; font-size: clamp(.85rem, 1.1vw, 1.02rem); font-weight: 720; letter-spacing: -.02em; line-height: 1.2; max-width: 34ch; }
+.brand-mark { flex-shrink: 0; display: inline-block; position: relative; width: 32px; height: 32px; background: #5541ac; border-radius: 9px; }
 .brand-mark i { position: absolute; width: 6px; height: 6px; background: white; border-radius: 50%; left: 7px; top: 18px; }
 .brand-mark i:nth-child(2) { left: 14px; top: 8px; }
 .brand-mark i:nth-child(3) { left: 21px; top: 16px; }
@@ -139,12 +139,12 @@ dialog p, dialog dl { margin: 1rem 0 0; } dialog dt { font-weight: 650; margin-t
 body { font-family: "Inter", "Segoe UI", sans-serif; }
 .shell { max-width: 1400px; padding-inline: clamp(1.1rem, 5.4vw, 5.5rem); }
 .masthead { background: #122e2d; color: #f2faf5; border: 0; }
-.bar { min-height: 72px; justify-content: flex-start; gap: clamp(1.2rem, 4vw, 4.4rem); }
-.brand { color: inherit; font-size: 1.31rem; letter-spacing: -.045em; }
+.bar { min-height: 72px; padding-block: .45rem; justify-content: flex-start; gap: clamp(1rem, 2.5vw, 2.8rem); }
+.brand { color: inherit; font-size: clamp(.85rem, 1.1vw, 1.02rem); letter-spacing: -.02em; line-height: 1.2; max-width: 34ch; }
 .brand-mark { background: #b9e0a6; border-radius: 10px 3px 10px 3px; }
 .brand-mark i, .brand-mark i:first-child::after, .brand-mark i:nth-child(2)::after { background: #163a35; }
-.bar nav { display: flex; gap: clamp(1rem, 2.6vw, 2.6rem); align-self: stretch; }
-.bar nav a { display: grid; place-items: center; font-size: .93rem; font-weight: 550; color: #cfdfd7; text-decoration: none; border-block: 3px solid transparent; }
+.bar nav { display: flex; gap: clamp(1rem, 2.4vw, 2.4rem); align-self: stretch; }
+.bar nav a { white-space: nowrap; display: grid; place-items: center; font-size: .93rem; font-weight: 550; color: #cfdfd7; text-decoration: none; border-block: 3px solid transparent; }
 .bar nav a[aria-current="page"] { border-bottom-color: #b9e0a6; color: white; }
 .bar nav a:hover { color: white; text-decoration: underline; text-underline-offset: .35rem; }
 .lab-label { margin-left: auto; color: #c1d4cc; font: .78rem/1.5 "IBM Plex Mono", Consolas, monospace; }

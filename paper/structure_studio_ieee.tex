@@ -37,7 +37,7 @@
 
 \begin{document}
 
-\title{Structure Studio: Reproducible CPU Deployment and Stratified Auditing of Inverse Protein Design GNNs}
+\title{Fast and Flexible Protein Design Using Deep Graph Neural Networks}
 
 \author{
 \IEEEauthorblockN{CH. Vigneshwar}
@@ -79,7 +79,7 @@ kapilkumaraakaram@gmail.com}
 \maketitle
 
 \begin{abstract}
-Inverse protein design seeks amino acid sequences compatible with a target three-dimensional (3D) backbone topology. While graph neural networks such as ProteinSolver formulated inverse folding as a constraint satisfaction problem (CSP) and achieved landmark computational speedups over physics-based sampling, practical adoption and rigorous reproducibility remain constrained by heavy GPU-oriented runtime dependencies, $O(N)$-pass leave-one-out mutation bottlenecks, unstratified evaluation benchmarks, and missing template-free structural verification across diverse folds. This paper presents \textbf{Structure Studio}, a self-contained CPU-first workbench and empirical audit framework built around the published ProteinSolver edge-convolution and aggregation (ECA) network (\url{https://github.com/<username>/structure-studio}). We freeze the verified $567{,}060$-parameter network into a $3.62\text{ MB}$ TorchScript bundle (\texttt{workspace.pt}) served via FastAPI without \texttt{torch\_geometric}, introduce a triangle-inequality $17.001\,\text{\AA}$ \texttt{cKDTree} prefilter for exact $\le 12\,\text{\AA}$ heavy-atom contact updates on aligned PDB/mmCIF conformers, pair a single-pass \texttt{site} mutation approximation with an $O(1)$-pass top-$k$ prefix beam decoder, and integrate template-free CPU DMPfold2 structural validation. Auditing both held-out Gene3D shards reproduces $27.29\%$ validation ($n=1{,}283$; $95\%$ family-bootstrap CI $[25.79\%, 28.78\%]$) and $26.57\%$ test ($n=1{,}420$; CI $[24.96\%, 28.17\%]$) one-shot sequence recovery while confirming full $20$-amino-acid activity and exposing a drop to $18.30\%$ on test domains with few secondary structures. On standard CPU hardware, one-shot generation scales from $5.3\text{ ms}$ ($36$ residues) to $254.1\text{ ms}$ ($583$ residues), and single-pass \texttt{site} mutation scoring achieves Pearson $r=0.960\text{--}0.984$ with $41.4\times\text{--}93.6\times$ speedup over $O(N)$ leave-one-out scoring. Multi-fold DMPfold2 tests confirm incremental decoding reduces ubiquitin C$_\alpha$ RMSD ($4.10\,\text{\AA}$ vs.\ $4.88\,\text{\AA}$) and charge clashes ($3.87$ vs.\ $7.74$ per $100$ contacts) while raising folding confidence ($0.796$ vs.\ $0.639$).
+Inverse protein design seeks amino acid sequences compatible with a target three-dimensional (3D) backbone topology. While graph neural networks such as ProteinSolver formulated inverse folding as a constraint satisfaction problem (CSP) and achieved landmark computational speedups over physics-based sampling, practical adoption and rigorous reproducibility remain constrained by heavy GPU-oriented runtime dependencies, $O(N)$-pass leave-one-out mutation bottlenecks, unstratified evaluation benchmarks, and missing template-free structural verification across diverse folds. This paper presents \textbf{Fast and Flexible Protein Design Using Deep Graph Neural Networks}, a self-contained CPU-first workbench and empirical audit framework built around the published ProteinSolver edge-convolution and aggregation (ECA) network (\url{https://github.com/baireddy05/StructureStudio}). We freeze the verified $567{,}060$-parameter network into a $3.62\text{ MB}$ TorchScript bundle (\texttt{workspace.pt}) served via FastAPI without \texttt{torch\_geometric}, introduce a triangle-inequality $17.001\,\text{\AA}$ \texttt{cKDTree} prefilter for exact $\le 12\,\text{\AA}$ heavy-atom contact updates on aligned PDB/mmCIF conformers, pair a single-pass \texttt{site} mutation approximation with an $O(1)$-pass top-$k$ prefix beam decoder, and integrate template-free CPU DMPfold2 structural validation. Auditing both held-out Gene3D shards reproduces $27.29\%$ validation ($n=1{,}283$; $95\%$ family-bootstrap CI $[25.79\%, 28.78\%]$) and $26.57\%$ test ($n=1{,}420$; CI $[24.96\%, 28.17\%]$) one-shot sequence recovery while confirming full $20$-amino-acid activity and exposing a drop to $18.30\%$ on test domains with few secondary structures. On standard CPU hardware, one-shot generation scales from $5.3\text{ ms}$ ($36$ residues) to $254.1\text{ ms}$ ($583$ residues), and single-pass \texttt{site} mutation scoring achieves Pearson $r=0.960\text{--}0.984$ with $41.4\times\text{--}93.6\times$ speedup over $O(N)$ leave-one-out scoring. Multi-fold DMPfold2 tests confirm incremental decoding reduces ubiquitin C$_\alpha$ RMSD ($4.10\,\text{\AA}$ vs.\ $4.88\,\text{\AA}$) and charge clashes ($3.87$ vs.\ $7.74$ per $100$ contacts) while raising folding confidence ($0.796$ vs.\ $0.639$).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -101,11 +101,11 @@ To close these gaps, this study investigates whether a decoupled TorchScript CPU
     \item \textbf{Stratified Validation/Test Audits and Multi-Fold DMPfold2 Validation:} Using $10{,}000$-replicate Gene3D family-cluster bootstrapping across all $1{,}283$ validation ($138$ families) and $1{,}420$ test ($150$ families) domains, we establish $95\%$ CIs, verify full $20$-amino-acid utilization, and expose sharp accuracy degradation on Class~4 domains ($18.30\%$ test), while benchmarking template-free CPU DMPfold2 RMSDs and electrostatic clash counts across \texttt{1VII}, \texttt{1CRN}, and \texttt{1UBQ}.
 \end{itemize}
 
-Reproducibility scripts, TorchScript exporters, and audit workflows are available at \url{https://github.com/<username>/structure-studio}. The remainder of this paper is organized as follows. Section~II summarizes prior inverse-folding literature and research gaps. Section~III formalizes the CSP graph formulation, triangle-inequality geometry engine, ECA architecture, Algorithm~1, and implementation stack. Section~IV reports stratified benchmarks, amino-acid profiles, CPU scaling, mutation fidelity, and multi-fold DMPfold2 RMSDs. Section~V discusses mechanistic findings and candid limitations, and Section~VI concludes.
+Reproducibility scripts, TorchScript exporters, and audit workflows are available at \url{https://github.com/baireddy05/StructureStudio}. The remainder of this paper is organized as follows. Section~II summarizes prior inverse-folding literature and research gaps. Section~III formalizes the CSP graph formulation, triangle-inequality geometry engine, ECA architecture, Algorithm~1, and implementation stack. Section~IV reports stratified benchmarks, amino-acid profiles, CPU scaling, mutation fidelity, and multi-fold DMPfold2 RMSDs. Section~V discusses mechanistic findings and candid limitations, and Section~VI concludes.
 
 \section{Related Work}
 
-Table~\ref{tab:related_work} summarizes representative prior inverse-folding, deep representation, and validation frameworks relative to Structure Studio.
+Table~\ref{tab:related_work} summarizes representative prior inverse-folding, deep representation, and validation frameworks relative to our system.
 
 \begin{table*}[t]
 \centering
@@ -128,7 +128,7 @@ Table~\ref{tab:related_work} summarizes representative prior inverse-folding, de
 \cite{dauparas2022proteinmpnn} & ProteinMPNN (Backbone MPNN) & Curated PDB assemblies & $52.4\%$ CATH recovery (vs.\ $32.9\%$ Rosetta) & Autoregressive N--C$_\alpha$--C--O--C$_\beta$ decoder; higher runtime \\
 \cite{hsu2022esmif1} & ESM-IF1 (GVP-Transformer) & PDB + $12\text{M}$ AF2 UniRef50 & $51\%$ CATH recovery ($72\%$ buried) & Massive $12\text{M}$-fold pretraining; heavy Transformer \\
 \cite{kandathil2022dmpfold2} & DMPfold2 (End-to-End GNN) & MSAs / BFD exploration & Sub-second end-to-end folding & Forward folder only; legacy \texttt{torch.symeig} breaks Torch 2.14 \\
-\textbf{Ours} & \textbf{Structure Studio (2026)} & \textbf{Val ($1{,}283$), Test ($1{,}420$), 7 Folds} & \textbf{$27.29\%/26.57\%$ CI; $93.6\times$ mut.\ speedup} & \textbf{Generation gated to verified folds; inspection unrestricted} \\
+\textbf{Ours} & \textbf{Deep GNN CPU Workbench (2026)} & \textbf{Val ($1{,}283$), Test ($1{,}420$), 7 Folds} & \textbf{$27.29\%/26.57\%$ CI; $93.6\times$ mut.\ speedup} & \textbf{Generation gated to verified folds; inspection unrestricted} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -144,7 +144,7 @@ Synthesizing Table~\ref{tab:related_work} exposes three interrelated gaps. First
 
 \section{Methodology}
 
-Fig.~\ref{fig:architecture} presents the complete Structure Studio architecture, separating stateless CPU serving from offline research audits and multi-fold validation while sharing canonical heavy-atom graph constructors.
+Fig.~\ref{fig:architecture} presents the complete system architecture, separating stateless CPU serving from offline research audits and multi-fold validation while sharing canonical heavy-atom graph constructors.
 
 \begin{figure*}[t]
 \centering
@@ -199,7 +199,7 @@ Fig.~\ref{fig:architecture} presents the complete Structure Studio architecture,
 \node[group, fit=(evid)(dmp)(biophys)(strat)(qa)(botpad), label={[font=\scriptsize\bfseries, text=ssSlate, yshift=-3pt]below:Offline Benchmarking, Structural Validation, and QA Plane (\texttt{src/validate/}, \texttt{src/eval/})}] {};
 \end{tikzpicture}%
 }
-\caption{Structure Studio system architecture separating the slim CPU serving plane (FastAPI, Biotite structure inspector, $17.001\,\text{\AA}$ contact updater, and TorchScript \texttt{workspace.pt} runtime without \texttt{torch\_geometric}) from the offline DMPfold2 validation, biophysical scoring, and stratified Gene3D benchmarking plane.}
+\caption{System architecture separating the slim CPU serving plane (FastAPI, Biotite structure inspector, $17.001\,\text{\AA}$ contact updater, and TorchScript \texttt{workspace.pt} runtime without \texttt{torch\_geometric}) from the offline DMPfold2 validation, biophysical scoring, and stratified Gene3D benchmarking plane.}
 \label{fig:architecture}
 \end{figure*}
 
@@ -244,7 +244,7 @@ For mutational scoring of substitution $y_i^{\mathrm{wt}} \to a$ at locus $i$, S
 \end{split}
 \label{eq:mut_full}
 \end{equation}
-where $\tilde{\mathbf{y}} = \mathbf{y}_{i\leftarrow a}$, requiring $L$ forward passes per mutant once the wild-type baseline is cached. Structure Studio provides both exact \texttt{full} verification and a fast single-pass \texttt{mode="site"} conditional log-odds approximation:
+where $\tilde{\mathbf{y}} = \mathbf{y}_{i\leftarrow a}$, requiring $L$ forward passes per mutant once the wild-type baseline is cached. Our platform provides both exact \texttt{full} verification and a fast single-pass \texttt{mode="site"} conditional log-odds approximation:
 \begin{equation}
 \begin{split}
 \Delta\mathcal{S}_{\mathrm{site}}(i, a) ={}& \log P_{\theta}\!\left(y_i = a \mid \mathbf{y}_{\setminus i}, G\right) \\
@@ -261,10 +261,10 @@ Thus, scoring $M$ candidate point mutations reduces forward-pass complexity from
 \label{eq:complexity}
 \end{equation}
 
-\subsection{Algorithm 1: Structure Studio Inference and Validation Pipeline}
+\subsection{Algorithm 1: End-to-End Inference and Validation Pipeline}
 
 \begin{algorithm}[t]
-\caption{Structure Studio Inference, Upload Contact Update, and Biophysical/Structural Audit}
+\caption{End-to-End Inference, Upload Contact Update, and Biophysical/Structural Audit}
 \label{alg:structure_studio}
 \scriptsize
 \begin{algorithmic}[1]
@@ -434,7 +434,7 @@ Several limitations warrant candid acknowledgment:
 
 \section{Conclusion}
 
-We presented \textbf{Structure Studio}, a reproducible CPU deployment workbench, fast mutational scorer, multi-fold validator, and stratified audit framework extending ProteinSolver \cite{strokach2020proteinsolver}. Freezing the published $567{,}060$-parameter network into a $3.62\text{ MB}$ TorchScript bundle coupled with triangle-inequality $17.001\,\text{\AA}$ contact updates achieves $5.3\text{--}254.1\text{ ms}$ CPU design latency and $41.4\times\text{--}93.6\times$ mutation scoring speedups ($r=0.960\text{--}0.984$) with zero \texttt{torch\_geometric} runtime overhead. Gene3D cluster-bootstrapped audits confirm $27.29\%$ validation ($n=1{,}283$) and $26.57\%$ test ($n=1{,}420$) recovery across all $20$ active amino acids while uncovering architectural vulnerability on sparse domains ($18.30\%$ on Class~4 folds). Finally, template-free multi-fold DMPfold2 checks and biophysical scoring verify that incremental decoding reduces electrostatic clashes ($3.87$ vs.\ $7.74$ per $100$ contacts) and improves structural confidence ($0.796$ vs.\ $0.639$) and RMSD ($4.10\,\text{\AA}$ vs.\ $4.88\,\text{\AA}$) on ubiquitin, motivating future extensions to validated arbitrary-backbone generation.
+We presented \textbf{Fast and Flexible Protein Design Using Deep Graph Neural Networks}, a reproducible CPU deployment workbench, fast mutational scorer, multi-fold validator, and stratified audit framework building on ProteinSolver \cite{strokach2020proteinsolver}. Freezing the published $567{,}060$-parameter network into a $3.62\text{ MB}$ TorchScript bundle coupled with triangle-inequality $17.001\,\text{\AA}$ contact updates achieves $5.3\text{--}254.1\text{ ms}$ CPU design latency and $41.4\times\text{--}93.6\times$ mutation scoring speedups ($r=0.960\text{--}0.984$) with zero \texttt{torch\_geometric} runtime overhead. Gene3D cluster-bootstrapped audits confirm $27.29\%$ validation ($n=1{,}283$) and $26.57\%$ test ($n=1{,}420$) recovery across all $20$ active amino acids while uncovering architectural vulnerability on sparse domains ($18.30\%$ on Class~4 folds). Finally, template-free multi-fold DMPfold2 checks and biophysical scoring verify that incremental decoding reduces electrostatic clashes ($3.87$ vs.\ $7.74$ per $100$ contacts) and improves structural confidence ($0.796$ vs.\ $0.639$) and RMSD ($4.10\,\text{\AA}$ vs.\ $4.88\,\text{\AA}$) on ubiquitin, motivating future extensions to validated arbitrary-backbone generation.
 
 \renewcommand{\IEEEbibitemsep}{0pt plus 0.5pt}
 \IEEEtriggeratref{21}

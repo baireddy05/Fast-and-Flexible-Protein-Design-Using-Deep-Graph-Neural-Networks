@@ -1,4 +1,4 @@
-# Structure Studio oral defense
+# Fast and Flexible Protein Design Using Deep Graph Neural Networks — Oral Defense
 
 ## Your opening, in 30 seconds
 

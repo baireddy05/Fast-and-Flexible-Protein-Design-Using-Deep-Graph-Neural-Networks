@@ -1,4 +1,4 @@
-"""Check a running Structure Studio website with its public ubiquitin example."""
+"""Check a running Fast and Flexible Protein Design Using Deep Graph Neural Networks website with its public ubiquitin example."""
 import argparse
 import json
 from urllib.request import Request, urlopen
